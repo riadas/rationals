@@ -29,10 +29,6 @@ end
 @relate (split_obj, CQ) (divide_n, RN)
 @relate (combine_obj, CQ) (multiply_m, RN)
 @relate (divide_obj, CQ) (divide_n_m, RN)
-@generalize (NN_op, NN) (RN_op, RN)
-
-
-
 infinite_divisibility_space = infinite
 infinite_divisibility_number = infinite
 infinite_divisibility_weight = infinite

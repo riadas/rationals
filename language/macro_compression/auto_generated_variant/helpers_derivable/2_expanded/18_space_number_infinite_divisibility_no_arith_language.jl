@@ -46,11 +46,11 @@ end
 RN(x::Divide) = RN(x.arg1, x.arg2)
 Divide(x::RN) = Divide(x.num, x.denom)
 
-function halve_obj(x::CQ=CQ(1, 1), function halve(x::RN=RN(1, 1))::RN
+function halve_obj(x::CQ=CQ(1, 1))
     CQ(halve(x.size))
 end
 
-function double_obj(x::CQ=CQ(1, 1), function double(x::RN=RN(1, 1))::RN
+function double_obj(x::CQ=CQ(1, 1))
     CQ(double(x.size))
 end
 

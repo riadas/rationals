@@ -456,6 +456,11 @@ function expand(lang_str)
         end
         func1_name, func1_type, func2_name, func2_type = split(new_line, " ")
         extra_args = split(filter(x -> occursin("function $(func2_name)(", x), lines)[1], "), ")[end]
+        if occursin("1", extra_args)
+            extra_args = ")"
+        else
+            extra_args = ", $(extra_args)"
+        end
 
         new_func_defn = "$(relate_func_template)\n"
         new_func_defn = replace(new_func_defn, "[func1_name]" => func1_name)
@@ -524,7 +529,7 @@ function expand(lang_str)
     format_whitespace(lang_str)
 end
 
-relate_func_template = """function [func1_name](x::[func1_type]=[func1_type](1, 1), [extra_args]
+relate_func_template = """function [func1_name](x::[func1_type]=[func1_type](1, 1)[extra_args]
     [func1_type]([func2_name](x.size))
 end"""
 
@@ -870,9 +875,16 @@ language_index_to_knower_rules = Dict([
     11 => post_knower_rules,
     12 => post_knower_rules,
     13 => post_knower_rules,
+    14 => post_knower_rules[1:end-1], 
+    15 => post_knower_rules[1:end-1], 
+    16 => post_knower_rules[1:end-1],
+    17 => post_knower_rules[1:end-1], 
+    18 => post_knower_rules[1:end-1],
+    19 => post_knower_rules[1:end-1],
+    20 => post_knower_rules[1:end-1],
 ])
 
-for i in 14:length(language_names_pretty)
+for i in 21:length(language_names_pretty)
     language_name = language_names_pretty[i]
     if occursin("8_rational_arithmetic_ungrounded_language", language_name)
         language_index_to_knower_rules[i] = pre_knower_rules
@@ -985,18 +997,18 @@ function generate_all_type_systems(helpers_derivable=false; return_init=false)
     d
 end
 
-# for helpers_derivable in [false, true]
-#     d = generate_all_type_systems(helpers_derivable, return_init=true)
+for helpers_derivable in [false, true]
+    d = generate_all_type_systems(helpers_derivable, return_init=true)
 
-#     for k in keys(d)
-#         result = d[k] 
-#         folder_names = readdir("language/macro_compression/auto_generated_variant/helpers_derivable")
-#         for i in 1:length(folder_names)
-#             folder_name = folder_names[i]
-#             helper_derivable_folder = helpers_derivable ? "helpers_derivable" : "helpers_not_derivable" 
-#             open("language/macro_compression/auto_generated_variant/$(helper_derivable_folder)/$(folder_name)/$(k)", "w+") do f 
-#                 write(f, result[i])
-#             end
-#         end
-#     end
-# end
+    for k in keys(d)
+        result = d[k] 
+        folder_names = readdir("language/macro_compression/auto_generated_variant/helpers_derivable")
+        for i in 1:length(folder_names)
+            folder_name = folder_names[i]
+            helper_derivable_folder = helpers_derivable ? "helpers_derivable" : "helpers_not_derivable" 
+            open("language/macro_compression/auto_generated_variant/$(helper_derivable_folder)/$(folder_name)/$(k)", "w+") do f 
+                write(f, result[i])
+            end
+        end
+    end
+end

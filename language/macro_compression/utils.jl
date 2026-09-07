@@ -7,7 +7,7 @@ function size(x::Expr, infinite_scale=1.0)
 end
 
 function size(x::Symbol, infinite_scale=1.0)
-    x == :infinite ? infinite_scale : 1
+    x == :infinite ? (infinite_scale isa Dict ? infinite_scale["default"] : infinite_scale) : 1
 end
 
 function size(x::Union{Int, String, Bool, Nothing}, infinite_scale=1.0)
@@ -29,7 +29,6 @@ function compute_size(lang_str; infinite_scale=1.0)
     """
 
     expr = eval(Meta.parse(expr_str))
-    
     size(expr, infinite_scale)
 end
 
@@ -58,6 +57,15 @@ function compute_memory_costs_compressed(; infinite_scale=1.0, helpers_derivable
         spec = language_name_to_spec[filename]
         file_path = "$(directory)/$(filename)"
         s = compute_size_of_file(file_path, infinite_scale=infinite_scale)
+        
+        if infinite_scale isa Dict 
+            for domain in keys(infinite_scale["param_effects_mod"])
+                if occursin(domain, filename) || occursin("abstract", filename)
+                    s += infinite_scale["default"] * infinite_scale["param_effects_mod"][domain]
+                end
+            end
+        end
+        
         if spec["relate"] == "RN"
             s = s * (1.0 + param_effects_memory_mod)
         end

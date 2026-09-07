@@ -1,4 +1,5 @@
-include("../../macro_compression/compiler_variant.jl")
+include("../../macro_compression/utils.jl")
+# include("../../macro_compression/compiler_variant.jl")
 
 # COST COMPUTATION
 function compute_complexity_cost(language)
@@ -18,7 +19,7 @@ function compute_compression_ratio(language; param_effects_memory_mod=0.0)
     lang_spec["relate"] == "RN" ? (0.6 + param_effects_memory_mod) : 1.0
 end
 
-function compute_computation_costs(base_computation_costs, normalized=true)
+function compute_computation_costs(base_computation_costs, task_dict, normalized=true)
     # normalization components
     all_task_vals = vcat(map(l -> map(t -> base_computation_costs[l][t], collect(keys(base_computation_costs[l]))), language_names_pretty)...)
     max_task_val = maximum(all_task_vals)
@@ -96,8 +97,8 @@ function compute_computation_cost_efficient(lang_name, task_dict, base_computati
 end
 
 # TEMPORARILY REMOVE VARIANTS
-# language_names = language_names[1:10]
-# language_names_pretty = language_names_pretty[1:10]
+language_names = language_names[1:20]
+language_names_pretty = language_names_pretty[1:20]
 
 # INFERENCE AND PLOTTING
 function compute_utility(language_index, t)
@@ -524,13 +525,14 @@ if compute_base
 end
 
 
-function plot_utility_evolution(plot_colors)
+function plot_utility_evolution(plot_colors_, return_yvals=false)
+    plot_colors = vcat(plot_colors_, map(x -> :darkgoldenrod4, length(plot_colors_) + 1:length(language_names)))
     x_vals = collect(0:time_step_unit:num_time_steps*time_step_unit)
     line_plot = nothing 
     yvals_dict = Dict()
     max_yvals = 0.0
     min_yvals = 0.0
-    for i in 1:length(language_names[1:20])
+    for i in 1:length(language_names)
         y_vals = map(x -> gamma_c*x*accuracies[i] - cost_c *(memory_costs[i] + 0.1 * (computational_costs[i] - 0.50)), x_vals)
         max_yvals = maximum([max_yvals, maximum(y_vals)])
         min_yvals = minimum([min_yvals, minimum(y_vals)])
@@ -546,7 +548,7 @@ function plot_utility_evolution(plot_colors)
     max_indexes = []
     maxs = []
     for i in 1:length(x_vals) 
-        vals = map(arr -> arr[i], map(n -> yvals_dict[n], 1:length(language_names[1:20])))
+        vals = map(arr -> arr[i], map(n -> yvals_dict[n], 1:length(language_names)))
         # println(vals)
         index = findall(v -> v == maximum(vals), vals)[1]
         push!(max_indexes, index)
@@ -554,10 +556,27 @@ function plot_utility_evolution(plot_colors)
         # println(maxs[end])
     end
 
-    max_utility_plot = bar(ones(length(maxs)), color = map(i -> vcat(map(y -> plot_colors, 1:20)...)[i], max_indexes), xrotation=305, size=(600, 100), legend=false, xlabel="LoT Stage", ylims=(0.0, 1.0), linecolor=:match)
+    max_utility_plot = bar(ones(length(maxs)), color = map(i -> plot_colors[i], max_indexes), xrotation=305, size=(600, 100), legend=false, xlabel="LoT Stage", ylims=(0.0, 1.0), linecolor=:match)
 
-    (max_indexes, maxs, max_utility_plot, line_plot)
+    if return_yvals 
+        (max_indexes, maxs, max_utility_plot, line_plot, yvals_dict)
+    else
+        (max_indexes, maxs, max_utility_plot, line_plot)
+    end
 end
+
+function compute_utility_distributions(yvals_dict)
+    all_distributions_utility = []
+    num_time_steps = length(yvals_dict[1])
+    for t in 1:num_time_steps 
+        yvals_at_t = map(i -> utility_base^(yvals_dict[i][t]), 1:length(language_names))
+        yvals_at_t = yvals_at_t ./ sum(yvals_at_t)
+        push!(all_distributions_utility, yvals_at_t)
+    end
+    all_distributions_utility
+end
+
+difficulty_coeff = 0.0 # 0.0
 
 # PARAMS
 redefine_params = (@isdefined redefine_params) ? redefine_params : true
@@ -585,31 +604,31 @@ if redefine_params
     post_relate_mistake_prob_min = 0.01
 
     # relate factor
-    relate_factor_coefficient = 0.85 
+    relate_factor_coefficient = 0.85 * (1 - difficulty_coeff)
     # relate_factor_coefficient = 0.4 * sqrt(utility_base / transition_prob_base)
 end
 
-# time step params
-time_step_unit = 0.01
-num_time_steps = 1000 # 6000 # 5500 # 3000
+# # time step params
+# time_step_unit = 0.01
+# num_time_steps = 1000 # 6000 # 5500 # 3000
 
-# utility function params 
-gamma_c = 2.0
-cost_c = 0.1
-utility_base = 9.0 # 10000.0
-# gamma_c*t*accuracies[language_index] - cost_c *(memory_costs[language_index] + computational_costs[language_index] - 0.50)
+# # utility function params 
+# gamma_c = 2.0
+# cost_c = 0.1
+# utility_base = 9.0 # 10000.0
+# # gamma_c*t*accuracies[language_index] - cost_c *(memory_costs[language_index] + computational_costs[language_index] - 0.50)
 
-# transition probability params
-transition_prob_identity_base = 0.99
-transition_prob_identity_rate = 0.0003
-transition_prob_base = 2.0 # 100.0 2
-instruction_bias_base = 10.0
+# # transition probability params
+# transition_prob_identity_base = 0.99
+# transition_prob_identity_rate = 0.0003
+# transition_prob_base = 2.0 # 100.0 2
+# instruction_bias_base = 10.0
 
-# forgetting params (under forgetting model variant 1)
-pre_relate_mistake_prob_max = 0.4
-pre_relate_mistake_prob_min = 0.3
-post_relate_mistake_prob_max = 0.05
-post_relate_mistake_prob_min = 0.01
+# # forgetting params (under forgetting model variant 1)
+# pre_relate_mistake_prob_max = 0.4
+# pre_relate_mistake_prob_min = 0.3
+# post_relate_mistake_prob_max = 0.05
+# post_relate_mistake_prob_min = 0.01
 
 test_name = "bad_curriculum"
 params_dict = Dict([
@@ -641,7 +660,7 @@ relate_task_proportion = 0.0
 relate_factors = []
 all_distributions = []
 
-function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, param_effects_distance_mod = 1.0, forget=false, intervention="")
+function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, param_effects_distance_mod = 1.0, forget=false, intervention="", infinite_scale=50.0, ret_all_dists=false)
     global test_name = test_name_
     params_dict["test_name"] = test_name
 
@@ -653,6 +672,8 @@ function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, p
     normalized = intervention != "" ? false : true
     final_pre_knower_stage_reached = false
 
+    all_distributions = []
+
     # FINAL ACCURACIES
     global accuracies = []
     for language_name in language_names_pretty 
@@ -662,7 +683,7 @@ function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, p
 
     # FINAL COSTS
     # global memory_costs = compute_representation_costs(param_effects_memory_mod=param_effects_memory_mod)
-    global memory_costs = compute_representation_costs(param_effects_memory_mod=param_effects_memory_mod, compiler_based=true, infinite_scale=50.0)
+    global memory_costs = compute_representation_costs(param_effects_memory_mod=param_effects_memory_mod, compiler_based=true, infinite_scale=infinite_scale)
     memory_costs = memory_costs ./ (maximum(memory_costs) / 2)
 
     plot_colors = vcat(
@@ -675,7 +696,7 @@ function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, p
 
     # global computational_costs = map(x -> 0.5, 1:length(language_names))
     # global computational_costs = compute_computation_costs(base_computation_costs)
-    global computational_costs = compute_computation_costs(base_computation_costs, normalized)
+    global computational_costs = compute_computation_costs(base_computation_costs, task_dict, normalized)
 
     accuracy_plot = bar(map(x -> replace(join(split(x, "_")[2:end], " "), " language.jl" => ""), language_names_pretty[1:20]), accuracies[1:20], color = plot_colors, xrotation=305, size=(800, 525), legend=false, xlabel="LoT Stage", ylabel="Accuracy", title="Task Accuracy", ylims=(0.0, 1.0), xtickfontsize=6)
 
@@ -685,8 +706,12 @@ function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, p
 
     plot(accuracy_plot, memory_cost_plot, computation_cost_plot, layout=(3, 1), size=(600, 525 * 3))
 
+    memory_costs = memory_costs .* (1 + difficulty_coeff)
+    computational_costs = computational_costs .* (1 + difficulty_coeff)
+
     # UTILITY PLOTS
-    max_indexes, maxs, max_utility_plot, line_plot = plot_utility_evolution(plot_colors)
+    max_indexes, maxs, max_utility_plot, line_plot, yvals_dict = plot_utility_evolution(plot_colors, true)
+    all_distributions_utility = compute_utility_distributions(yvals_dict)
 
     # plot(line_plot, max_utility_plot, layout=(2, 1), size=(600, 550))
     # line_plot
@@ -807,7 +832,12 @@ function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, p
         save_fig_with_params(p, "$(test_name)_$(save_fig_title).png")
     end 
 
-    (line_plot, maxs, max_utility_plot, dist_plot, max_lots, max_lot_plot, accuracy_over_time_plot, average_accuracy_over_time_plot)
+    r = (line_plot, maxs, max_utility_plot, dist_plot, max_lots, max_lot_plot, accuracy_over_time_plot, average_accuracy_over_time_plot)
+    if ret_all_dists
+        (r..., all_distributions, all_distributions_utility)
+    else
+        r
+    end
 end
 
 plot_directory = "language/didactic/rational_number/plots"

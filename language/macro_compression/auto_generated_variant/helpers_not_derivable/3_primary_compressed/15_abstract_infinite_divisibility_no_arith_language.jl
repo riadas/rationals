@@ -17,7 +17,6 @@ function double(x::RN=RN(1, 1))::RN
 end
 
 RN(x::NN) = RN(x, NN(1))
-NN(x::RN) = x.num == NN(1) ? x.num : error("invalid cast")
 
 function divide_n(x::RN=RN(1, 1), n::NN)::RN
    RN(x.num, x.denom * n)
@@ -38,17 +37,6 @@ end
 @relate (combine_obj, CQ) (multiply_m, RN)
 @relate (divide_obj, CQ) (divide_n_m, RN)
 
-# subroutines / helpers
-function common_multiple(arg1::NN, arg2::NN)
-   NN(lcm(arg1.value, arg2.value)) # arg1 * arg2
-end
-
-function scale(rn::RN, nn::NN)
-   RN(rn.numerator * nn, rn.denominator * nn, false)
-end
-
 infinite_divisibility_space = infinite
 infinite_divisibility_number = infinite
 infinite_divisibility_weight = infinite
-
-@generalize (NN_op, NN) (RN_op, RN)

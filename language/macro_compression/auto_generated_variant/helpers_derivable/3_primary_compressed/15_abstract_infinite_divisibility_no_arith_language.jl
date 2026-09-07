@@ -17,7 +17,6 @@ function double(x::RN=RN(1, 1))::RN
 end
 
 RN(x::NN) = RN(x, NN(1))
-NN(x::RN) = x.num == NN(1) ? x.num : error("invalid cast")
 
 function divide_n(x::RN=RN(1, 1), n::NN)::RN
    RN(x.num, x.denom * n)
@@ -41,5 +40,3 @@ end
 infinite_divisibility_space = infinite
 infinite_divisibility_number = infinite
 infinite_divisibility_weight = infinite
-
-@generalize (NN_op, NN) (RN_op, RN)

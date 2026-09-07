@@ -1,8 +1,5 @@
 @relate CQ RN
 @generalize NN RN
-@generalize (NN_op, NN) (RN_op, RN)
-@generalize (NN_op, NN) (RN_op, RN)
-@generalize (NN_op, NN) (RN_op, RN)
 
 
 struct RN <: RationalNumber

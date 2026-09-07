@@ -1,8 +1,3 @@
-@generalize (NN_op, NN) (RN_op, RN)
-@generalize (NN_op, NN) (RN_op, RN)
-@generalize (NN_op, NN) (RN_op, RN)
-
-
 function halve(x::RN=RN(1, 1))::RN
     divide_n(x, 2)
 end

@@ -10,7 +10,7 @@ p = plot(line_plot, max_utility_plot, dist_plot, max_lot_plot, layout=(4, 1), si
 
 # savefig("$(plot_directory)/temp_$(curr_test_name).png")
 
-plot(dist_plot, max_lot_plot, layout=(2, 1))
+# plot(dist_plot, max_lot_plot, layout=(2, 1))
 
 # MAP_correct_order = check_phase_order(max_lots, ["splitting", "ungrounded"], ["understanding", "infinite"], length(max_lots) + 1)
 
