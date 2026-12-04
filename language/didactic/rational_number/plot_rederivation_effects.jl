@@ -24,7 +24,11 @@ function plot_sym_phys_ratio(percentage)
     test_name_to_task_dict[curr_test_name]["compare_task"] = (compare_task, num_symbolic_tasks / 9 * 2) # + 1
     test_name_to_task_dict[curr_test_name]["compare_task_bad"] = (compare_task_bad, num_symbolic_tasks / 9) # + 1
 
-    line_plot, maxs, max_utility_plot, dist_plot, max_lots, max_lot_plot, accuracy_over_time_plot, average_accuracy_over_time_plot, all_distributions, all_distributions_utility = run_test(curr_test_name, "", param_effects_memory_mod=0.0, param_effects_distance_mod=1.0, forget=false, ret_all_dists=true)
+    line_plot, maxs, max_utility_plot, _, _, _, _, _, _, all_distributions_utility = run_test(curr_test_name, "", param_effects_memory_mod=0.0, param_effects_distance_mod=1.0, forget=false, ret_all_dists=true, baseline_variant=true)
+
+    _, _, _, dist_plot, max_lots, max_lot_plot, accuracy_over_time_plot, average_accuracy_over_time_plot, all_distributions, _ = run_test(curr_test_name, "", param_effects_memory_mod=0.0, param_effects_distance_mod=1.0, forget=false, ret_all_dists=true)
+
+    # line_plot, maxs, max_utility_plot, dist_plot, max_lots, max_lot_plot, accuracy_over_time_plot, average_accuracy_over_time_plot, all_distributions, all_distributions_utility = run_test(curr_test_name, "", param_effects_memory_mod=0.0, param_effects_distance_mod=1.0, forget=false, ret_all_dists=true)
 
     final_stage_arrival_times_utility = findall(x -> occursin("abstract infinite divisibility", x) && !occursin("arith", x), maxs) # max_lots
     if final_stage_arrival_times_utility == []
@@ -92,7 +96,6 @@ all_results = []
 for percentage in physical_percentages
     result = plot_sym_phys_ratio(percentage)
     push!(all_results, result)
-
 end
 
 function compute_arithmetic_accuracy(distribution; mode = "full", noise=0.0)

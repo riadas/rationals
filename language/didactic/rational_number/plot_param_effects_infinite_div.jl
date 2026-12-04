@@ -11,8 +11,8 @@ function check_phase_order(phase_list, first_phase_prefixes, second_phase_prefix
     end
 end
 
-number_modifiers = collect(0.0:0.02:1.0)
-# number_modifiers = [0.0]
+# number_modifiers = collect(0.0:0.02:1.0)
+number_modifiers = [0.0]
 matter_modifiers = collect(0.0:0.02:1.0)
 
 arrs = []

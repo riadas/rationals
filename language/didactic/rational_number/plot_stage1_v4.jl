@@ -48,9 +48,9 @@ end
 
 # UTILITY COMPONENT 1/2
 
-function compute_representation_costs(; param_effects_memory_mod=0.0, compiler_based=false, infinite_scale=1.0)
+function compute_representation_costs(; param_effects_memory_mod=0.0, compiler_based=false, infinite_scale=1.0, baseline_variant=false)
     if compiler_based 
-        compute_memory_costs_compressed(infinite_scale=infinite_scale, param_effects_memory_mod=param_effects_memory_mod)
+        compute_memory_costs_compressed(infinite_scale=infinite_scale, param_effects_memory_mod=param_effects_memory_mod, baseline_variant=baseline_variant)
     else
         costs = []
         for language in language_names_pretty 
@@ -106,7 +106,7 @@ function compute_utility(language_index, t)
 end
 
 # BACKGROUND PROPOSER
-function distance_between_specs(spec1, spec2, relate_factor, spec2_taught=1.0; param_effects_distance_mod=1.0)
+function distance_between_specs(spec1, spec2, relate_factor, spec2_taught=1.0; param_effects_distance_mod=1.0, difficulty_coeff=difficulty_coeff)
     dist = 0
     spec2_lower_at_least_once = false
     
@@ -189,6 +189,8 @@ function distance_between_specs(spec1, spec2, relate_factor, spec2_taught=1.0; p
 
     dist = dist * instruction_bias_base^(1 - spec2_taught)
 
+    # dist = dist * (1 + difficulty_coeff)
+
     (dist, s)
 end
 
@@ -267,7 +269,7 @@ function find_lang_name_with_spec(spec)
     error("find_lang_name_with_spec: no lang_name with this spec found")
 end
 
-function plot_heatmap(relate_factor, title="", spec2_taught=1.0, backwards_bool=false; param_effects_distance_mod=1.0)
+function plot_heatmap(relate_factor, title="", spec2_taught=1.0, backwards_bool=false; param_effects_distance_mod=1.0, difficulty_coeff=difficulty_coeff)
     transition_prob_identity = transition_prob_identity_base
     heatmap_values = []
     for i in 1:length(language_names)
@@ -277,7 +279,7 @@ function plot_heatmap(relate_factor, title="", spec2_taught=1.0, backwards_bool=
             l2 = language_names_pretty[j]
             l1_spec = language_name_to_spec[l1]
             l2_spec = language_name_to_spec[l2]
-            dist, s = distance_between_specs(l1_spec, l2_spec, relate_factor, j < 21 ? spec2_taught : 0.0, param_effects_distance_mod=param_effects_distance_mod)
+            dist, s = distance_between_specs(l1_spec, l2_spec, relate_factor, j < 21 ? spec2_taught : 0.0, param_effects_distance_mod=param_effects_distance_mod, difficulty_coeff=difficulty_coeff)
             if dist == 0
                 transition_prob = transition_prob_identity
             else
@@ -302,11 +304,11 @@ function plot_heatmap(relate_factor, title="", spec2_taught=1.0, backwards_bool=
     heatmap_values, heatmap(language_names, language_names, heatmap_values_matrix, aspect_ratio=:equal, clims=(0.0, 1.0), title=title, xrotation=270, tickfontsize=5, titlefontsize=12)
 end
 
-function compute_next_distribution(curr_distribution, t, spec2_taught=1.0, backwards_bool=false; param_effects_distance_mod=1.0)
+function compute_next_distribution(curr_distribution, t, spec2_taught=1.0, backwards_bool=false; param_effects_distance_mod=1.0, difficulty_coeff=difficulty_coeff)
     relate_factor = t * relate_task_proportion * relate_factor_coefficient
     relate_factor = relate_factor > 1 ? 1 : relate_factor
     push!(relate_factors, relate_factor)
-    transition_probabilities, _ = plot_heatmap(relate_factor, "", spec2_taught, backwards_bool, param_effects_distance_mod=param_effects_distance_mod)
+    transition_probabilities, _ = plot_heatmap(relate_factor, "", spec2_taught, backwards_bool, param_effects_distance_mod=param_effects_distance_mod, difficulty_coeff=difficulty_coeff)
     next_distribution = map(x -> 0.0, 1:length(language_names))
 
     normalizer_jk_dict = Dict()
@@ -660,9 +662,11 @@ relate_task_proportion = 0.0
 relate_factors = []
 all_distributions = []
 
-function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, param_effects_distance_mod = 1.0, forget=false, intervention="", infinite_scale=50.0, ret_all_dists=false)
+function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, param_effects_distance_mod = 1.0, forget=false, intervention="", infinite_scale=50.0, ret_all_dists=false, baseline_variant=false, difficulty_coeff=0.0)
     global test_name = test_name_
     params_dict["test_name"] = test_name
+
+    global relate_factor_coefficient = 0.85 * (1 - difficulty_coeff)
 
     task_dict = test_name_to_task_dict[test_name]
     params_dict["curriculum"] = Dict(map(k -> k => task_dict[k][2], collect(keys(task_dict))))
@@ -683,7 +687,7 @@ function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, p
 
     # FINAL COSTS
     # global memory_costs = compute_representation_costs(param_effects_memory_mod=param_effects_memory_mod)
-    global memory_costs = compute_representation_costs(param_effects_memory_mod=param_effects_memory_mod, compiler_based=true, infinite_scale=infinite_scale)
+    global memory_costs = compute_representation_costs(param_effects_memory_mod=param_effects_memory_mod, compiler_based=true, infinite_scale=infinite_scale, baseline_variant=baseline_variant)
     memory_costs = memory_costs ./ (maximum(memory_costs) / 2)
 
     plot_colors = vcat(
@@ -706,8 +710,17 @@ function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, p
 
     plot(accuracy_plot, memory_cost_plot, computation_cost_plot, layout=(3, 1), size=(600, 525 * 3))
 
-    memory_costs = memory_costs .* (1 + difficulty_coeff)
-    computational_costs = computational_costs .* (1 + difficulty_coeff)
+    if !baseline_variant 
+        memory_costs[8] = memory_costs[8] * (1 + difficulty_coeff)
+        computational_costs[8] = computational_costs[8] * (1 + difficulty_coeff)
+    else
+        for i in 1:length(language_names_pretty)
+            if i > 3 && !occursin("no_arith", language_names_pretty[i])
+                memory_costs[i] = memory_costs[i] * (1 + difficulty_coeff)
+                computational_costs[i] = computational_costs[i] * (1 + difficulty_coeff)
+            end
+        end
+    end
 
     # UTILITY PLOTS
     max_indexes, maxs, max_utility_plot, line_plot, yvals_dict = plot_utility_evolution(plot_colors, true)
@@ -724,7 +737,7 @@ function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, p
     curr_distribution[1] = 1.0
     push!(all_distributions, curr_distribution)
     for t in 0:time_step_unit:num_time_steps*time_step_unit
-        next_distribution = compute_next_distribution(curr_distribution, t, 1.0, param_effects_distance_mod=param_effects_distance_mod)
+        next_distribution = compute_next_distribution(curr_distribution, t, 1.0, param_effects_distance_mod=param_effects_distance_mod, difficulty_coeff=difficulty_coeff)
 
         # forgetting/rederivation-based modification of new distribution
         next_distribution = update_dist_based_on_forgetting_and_resynthesis(next_distribution, t, forget=forget)

@@ -47,7 +47,7 @@ function normalize(l)
     l
 end
 
-function compute_memory_costs_compressed(; infinite_scale=1.0, helpers_derivable=false, normalized=true, param_effects_memory_mod=0.0)
+function compute_memory_costs_compressed(; infinite_scale=1.0, helpers_derivable=false, normalized=true, param_effects_memory_mod=0.0, baseline_variant=false)
     helpers_derivable_folder = helpers_derivable ? "helpers_derivable" : "helpers_not_derivable"
     directory = "language/macro_compression/auto_generated_variant/$(helpers_derivable_folder)/4_secondary_compressed/"
     filenames = language_names_pretty 
@@ -71,6 +71,41 @@ function compute_memory_costs_compressed(; infinite_scale=1.0, helpers_derivable
         end
         push!(sizes, s)
     end 
+
+    if baseline_variant 
+        # analogy does not compress size of arithmetic in baseline model (U) variant 
+        # subtract smaller arithmetic size (5/4), add larger arithmetic size (8/3)
+        shift = (sizes[8] - sizes[3]) - (sizes[5] - sizes[4])
+
+        new_sizes = []
+        for i in 1:length(filenames)
+            filename = filenames[i] 
+            language_spec = language_name_to_spec[filename]
+            has_analogy = language_spec["relate"] == "RN"
+            has_arithmetic = language_spec["add_op"] == "RN" && language_spec["subtract_op"] == "RN" && language_spec["compare_op"] == "RN"
+
+            if has_analogy && has_arithmetic 
+                new_size = sizes[i] + shift 
+                push!(new_sizes, new_size)
+            else
+                push!(new_sizes, sizes[i])
+            end
+        end
+        sizes = new_sizes
+        
+        old_size4 = sizes[4]
+        sizes[4] = sizes[3] + sizes[8] - sizes[5]
+        for i in 1:length(filenames)
+            filename = filenames[i] 
+            language_spec = language_name_to_spec[filename]
+            has_analogy = language_spec["relate"] == "RN"
+
+            if has_analogy && i != 4
+                sizes[i] = sizes[i] - old_size4 + sizes[4]
+            end
+        end
+
+    end
 
     if normalized 
         normalize(sizes)
