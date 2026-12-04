@@ -106,22 +106,102 @@ function compute_utility(language_index, t)
 end
 
 # BACKGROUND PROPOSER
+# function distance_between_specs(spec1, spec2, relate_factor, spec2_taught=1.0; param_effects_distance_mod=1.0, difficulty_coeff=difficulty_coeff)
+#     dist = 0
+#     spec2_lower_at_least_once = false
+    
+#     # compute base edit distance (between specs)
+#     for k in keys(spec1)
+#         if spec1[k] != spec2[k] && !(k in ["weight", "density"])
+#             if spec1[k] == "RN" || spec2[k] == "RN"
+#                 if occursin("_op", k)
+#                     dist += 2.0 # operation semantics are harder to learn because longer DL
+#                 else
+#                     dist += 1.0
+#                 end
+#             else # natural number intrusions are easier to learn
+#                 dist += 0.5
+#             end
+
+#             if spec1[k] == "RN" && spec2[k] in ["NN", "UN"]
+#                 spec2_lower_at_least_once = true # spec1 is lower at least once
+#             end
+#         end
+#     end
+
+#     if spec1["relate"] != "RN" && spec2["relate"] == "RN"
+#         if foldl(&, map(x -> spec1[x] == "RN", ["halve1", "halve2", "halve3", "double", "divide1", "divide2", "divide3", "multiply"]), init=true)
+#             dist += 20 - 19 * relate_factor
+#         else
+#             dist = dist * 10 * param_effects_distance_mod
+#         end
+#     end
+
+#     missing_structure_param = 10
+#     structure_param = 0.2
+
+#     # easier to grasp fraction operations after symbolic-physical analogy discovered
+#     if spec1["relate"] == "RN" && spec2["relate"] == "RN" && ((spec1["compare_op"] != "RN" && spec2["compare_op"] == "RN") || (spec1["add_op"] != "RN" && spec2["add_op"] == "RN") || (spec1["subtract_op"] != "RN" && spec2["subtract_op"] == "RN"))
+#         dist = dist / (1 + structure_param * 1.5)
+#     end
+
+#     # --- INFINITE DIVISIBILITY: CO-CONSTRUCTION ---
+#     # easier to grasp infinite divisibility of space after symbolic-physical analogy discovered
+#     if spec1["infinite_divisibility_space"] != "RN" && spec2["infinite_divisibility_space"] == "RN"
+#         if spec1["relate"] != "RN"
+#             dist += missing_structure_param
+#         else
+#             # hard to understand all the infinite divisibilities at once; space is the gateway
+#             if spec2["infinite_divisibility_number"] != "RN" && spec2["infinite_divisibility_weight"] != "RN"
+#                 dist -= structure_param * 1.5 # space only
+#             else
+#                 dist += missing_structure_param # space simultaneously with number, matter
+#             end
+#         end
+#     end
+
+#     # easier to grasp infinite divisibility of number, matter (invisible) after space (visible) 
+#     for pair in [("number", "weight"), ("weight", "number")]
+#         domain1, domain2 = pair
+#         if spec1["infinite_divisibility_$(domain1)"] != "RN" && spec2["infinite_divisibility_$(domain1)"] == "RN"
+#             if spec1["relate"] != "RN"
+#                 dist += missing_structure_param
+#             end
+
+#             if spec1["infinite_divisibility_space"] != "RN"
+#                 dist += missing_structure_param
+#             else
+#                 if spec1["infinite_divisibility_$(domain2)"] == "RN" && spec2["infinite_divisibility_$(domain2)"] == "RN"
+#                     dist -= (1 - structure_param)
+#                 end
+#             end
+#         end
+#     end    
+
+#     s = 0
+#     if dist != 0 
+#         if spec2_lower_at_least_once 
+#             s = 1 # no forgetting rule: spec1 would have to forget an RN definition to reach spec2
+#         else
+#             s = -1 
+#         end
+#     end
+
+#     dist = dist * instruction_bias_base^(1 - spec2_taught)
+
+#     # dist = dist * (1 + difficulty_coeff)
+
+#     (dist, s)
+# end
+
 function distance_between_specs(spec1, spec2, relate_factor, spec2_taught=1.0; param_effects_distance_mod=1.0, difficulty_coeff=difficulty_coeff)
     dist = 0
     spec2_lower_at_least_once = false
     
     # compute base edit distance (between specs)
     for k in keys(spec1)
-        if spec1[k] != spec2[k] && !(k in ["weight", "density"])
-            if spec1[k] == "RN" || spec2[k] == "RN"
-                if occursin("_op", k)
-                    dist += 2.0 # operation semantics are harder to learn because longer DL
-                else
-                    dist += 1.0
-                end
-            else # natural number intrusions are easier to learn
-                dist += 0.5
-            end
+        if spec1[k] != spec2[k] && !(k in ["weight", "density"]) #&& !occursin("_op", k)
+            dist += 1.0
 
             if spec1[k] == "RN" && spec2[k] in ["NN", "UN"]
                 spec2_lower_at_least_once = true # spec1 is lower at least once
@@ -140,10 +220,10 @@ function distance_between_specs(spec1, spec2, relate_factor, spec2_taught=1.0; p
     missing_structure_param = 10
     structure_param = 0.2
 
-    # easier to grasp fraction operations after symbolic-physical analogy discovered
-    if spec1["relate"] == "RN" && spec2["relate"] == "RN" && ((spec1["compare_op"] != "RN" && spec2["compare_op"] == "RN") || (spec1["add_op"] != "RN" && spec2["add_op"] == "RN") || (spec1["subtract_op"] != "RN" && spec2["subtract_op"] == "RN"))
-        dist = dist / (1 + structure_param * 1.5)
-    end
+    # # easier to grasp fraction operations after symbolic-physical analogy discovered
+    # if spec1["relate"] == "RN" && spec2["relate"] == "RN" && ((spec1["compare_op"] != "RN" && spec2["compare_op"] == "RN") || (spec1["add_op"] != "RN" && spec2["add_op"] == "RN") || (spec1["subtract_op"] != "RN" && spec2["subtract_op"] == "RN"))
+    #     dist = dist / (1 + structure_param * 1.5)
+    # end
 
     # --- INFINITE DIVISIBILITY: CO-CONSTRUCTION ---
     # easier to grasp infinite divisibility of space after symbolic-physical analogy discovered
@@ -152,9 +232,9 @@ function distance_between_specs(spec1, spec2, relate_factor, spec2_taught=1.0; p
             dist += missing_structure_param
         else
             # hard to understand all the infinite divisibilities at once; space is the gateway
-            if spec2["infinite_divisibility_number"] != "RN" && spec2["infinite_divisibility_weight"] != "RN"
-                dist -= structure_param * 1.5 # space only
-            else
+            if !(spec2["infinite_divisibility_number"] != "RN" && spec2["infinite_divisibility_weight"] != "RN")
+            #     dist -= structure_param * 1.5 # space only
+            # else
                 dist += missing_structure_param # space simultaneously with number, matter
             end
         end
@@ -179,13 +259,6 @@ function distance_between_specs(spec1, spec2, relate_factor, spec2_taught=1.0; p
     end    
 
     s = 0
-    if dist != 0 
-        if spec2_lower_at_least_once 
-            s = 1 # no forgetting rule: spec1 would have to forget an RN definition to reach spec2
-        else
-            s = -1 
-        end
-    end
 
     dist = dist * instruction_bias_base^(1 - spec2_taught)
 
@@ -283,17 +356,17 @@ function plot_heatmap(relate_factor, title="", spec2_taught=1.0, backwards_bool=
             if dist == 0
                 transition_prob = transition_prob_identity
             else
-                if s == -1 
+                # if s == -1 
                     transition_prob = (1 - transition_prob_identity) * transition_prob_base^(-dist)
-                else
-                    if !backwards_bool
-                        transition_prob = 0                        
-                    else
-                        transition_prob = 2 * (1 - transition_prob_identity) * transition_prob_base^(-dist)
-                        w = 0.1
+                # else
+                    # if !backwards_bool
+                        # transition_prob = 0                        
+                    # else
+                        # transition_prob = 2 * (1 - transition_prob_identity) * transition_prob_base^(-dist)
+                        # w = 0.1
                         # transition_prob = ((1 - w) * transition_prob_identity + w * 1.0) - transition_prob_identity # 0.001
-                    end
-                end
+                    # end
+                # end
             end
             push!(heatmap_values[end], transition_prob)
         end
@@ -338,20 +411,21 @@ end
 
 # # BASE ACCURACY COMPUTATION
 # good curriculum
+scale_factor = 4.0
 good_task_dict = Dict([
-    "halve_task" => (halve_task, 10.0),
-    "double_task" => (double_task, 10.0),
-    "split_task" => (split_task, 5.0),
-    "combine_task" => (combine_task, 5.0),
-    "divide_task" => (divide_task, 5.0),
+    "halve_task" => (halve_task, 20.0),
+    "double_task" => (double_task, 20.0),
+    "split_task" => (split_task, 10.0),
+    "combine_task" => (combine_task, 10.0),
+    "divide_task" => (divide_task, 10.0),
     "is_a_number_task" => (is_a_number_task, 18.0), # 15 vs. 0 MODIFY
     "arithmetic_task" => (arithmetic_task, 6.0), # MODIFY
     "subtraction_task" => (subtraction_task, 6.0),
     "compare_task" => (compare_task, 4.0),
     "compare_task_bad" => (compare_task_bad, 2.0),
-    "get_to_zero_space_task" => (get_to_zero_space_task, 2.0),
-    "get_to_zero_rationals_task" => (get_to_zero_rationals_task, 1.0),
-    "get_to_zero_weight_task" => (get_to_zero_weight_task, 1.0),
+    "get_to_zero_space_task" => (get_to_zero_space_task, 2.0 * scale_factor),
+    "get_to_zero_rationals_task" => (get_to_zero_rationals_task, 1.0 * scale_factor),
+    "get_to_zero_weight_task" => (get_to_zero_weight_task, 1.0 * scale_factor),
 ])
 
 # bad curriculum
@@ -584,19 +658,19 @@ difficulty_coeff = 0.0 # 0.0
 redefine_params = (@isdefined redefine_params) ? redefine_params : true
 if redefine_params 
     # time step params
-    time_step_unit = 0.01
+    time_step_unit = 0.02
     num_time_steps = 1000 # 6000 # 5500 # 3000
 
     # utility function params 
     gamma_c = 2.0
-    cost_c = 0.1
+    cost_c = 1.0 # 0.1
     utility_base = 9.0 # 10000.0
     # gamma_c*t*accuracies[language_index] - cost_c *(memory_costs[language_index] + computational_costs[language_index] - 0.50)
 
     # transition probability params
     transition_prob_identity_base = 0.99
     transition_prob_identity_rate = 0.0003
-    transition_prob_base = 2.0 # 100.0 2
+    transition_prob_base = 4.0 # 100.0 2
     instruction_bias_base = 10.0
 
     # forgetting params (under forgetting model variant 1)
@@ -609,28 +683,6 @@ if redefine_params
     relate_factor_coefficient = 0.85 * (1 - difficulty_coeff)
     # relate_factor_coefficient = 0.4 * sqrt(utility_base / transition_prob_base)
 end
-
-# # time step params
-# time_step_unit = 0.01
-# num_time_steps = 1000 # 6000 # 5500 # 3000
-
-# # utility function params 
-# gamma_c = 2.0
-# cost_c = 0.1
-# utility_base = 9.0 # 10000.0
-# # gamma_c*t*accuracies[language_index] - cost_c *(memory_costs[language_index] + computational_costs[language_index] - 0.50)
-
-# # transition probability params
-# transition_prob_identity_base = 0.99
-# transition_prob_identity_rate = 0.0003
-# transition_prob_base = 2.0 # 100.0 2
-# instruction_bias_base = 10.0
-
-# # forgetting params (under forgetting model variant 1)
-# pre_relate_mistake_prob_max = 0.4
-# pre_relate_mistake_prob_min = 0.3
-# post_relate_mistake_prob_max = 0.05
-# post_relate_mistake_prob_min = 0.01
 
 test_name = "bad_curriculum"
 params_dict = Dict([
@@ -666,7 +718,7 @@ function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, p
     global test_name = test_name_
     params_dict["test_name"] = test_name
 
-    global relate_factor_coefficient = 0.85 * (1 - difficulty_coeff)
+    global relate_factor_coefficient = 0.75 * (1 - difficulty_coeff)
 
     task_dict = test_name_to_task_dict[test_name]
     params_dict["curriculum"] = Dict(map(k -> k => task_dict[k][2], collect(keys(task_dict))))
@@ -698,9 +750,9 @@ function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, p
         palette(:tab20b)[1:7]...,
     )
 
-    # global computational_costs = map(x -> 0.5, 1:length(language_names))
-    # global computational_costs = compute_computation_costs(base_computation_costs)
-    global computational_costs = compute_computation_costs(base_computation_costs, task_dict, normalized)
+    global computational_costs = map(x -> 0.0, 1:length(language_names))
+    # # global computational_costs = compute_computation_costs(base_computation_costs)
+    # global computational_costs = compute_computation_costs(base_computation_costs, task_dict, normalized)
 
     accuracy_plot = bar(map(x -> replace(join(split(x, "_")[2:end], " "), " language.jl" => ""), language_names_pretty[1:20]), accuracies[1:20], color = plot_colors, xrotation=305, size=(800, 525), legend=false, xlabel="LoT Stage", ylabel="Accuracy", title="Task Accuracy", ylims=(0.0, 1.0), xtickfontsize=6)
 
