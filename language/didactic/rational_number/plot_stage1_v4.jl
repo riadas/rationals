@@ -196,36 +196,28 @@ end
 
 function distance_between_specs(spec1, spec2, relate_factor, spec2_taught=1.0; param_effects_distance_mod=1.0, difficulty_coeff=difficulty_coeff)
     dist = 0
-    spec2_lower_at_least_once = false
+    relate_factor_used = false
     
     # compute base edit distance (between specs)
     for k in keys(spec1)
         if spec1[k] != spec2[k] && !(k in ["weight", "density"]) #&& !occursin("_op", k)
             dist += 1.0
-
-            if spec1[k] == "RN" && spec2[k] in ["NN", "UN"]
-                spec2_lower_at_least_once = true # spec1 is lower at least once
-            end
         end
     end
 
     if spec1["relate"] != "RN" && spec2["relate"] == "RN"
         if foldl(&, map(x -> spec1[x] == "RN", ["halve1", "halve2", "halve3", "double", "divide1", "divide2", "divide3", "multiply"]), init=true)
             dist += 20 - 19 * relate_factor
+            relate_factor_used = true
         else
             dist = dist * 10 * param_effects_distance_mod
         end
     end
 
-    missing_structure_param = 10
-    structure_param = 0.2
-
-    # # easier to grasp fraction operations after symbolic-physical analogy discovered
-    # if spec1["relate"] == "RN" && spec2["relate"] == "RN" && ((spec1["compare_op"] != "RN" && spec2["compare_op"] == "RN") || (spec1["add_op"] != "RN" && spec2["add_op"] == "RN") || (spec1["subtract_op"] != "RN" && spec2["subtract_op"] == "RN"))
-    #     dist = dist / (1 + structure_param * 1.5)
-    # end
-
     # --- INFINITE DIVISIBILITY: CO-CONSTRUCTION ---
+    missing_structure_param = 10
+    double_structure_param = 0.2
+
     # easier to grasp infinite divisibility of space after symbolic-physical analogy discovered
     if spec1["infinite_divisibility_space"] != "RN" && spec2["infinite_divisibility_space"] == "RN"
         if spec1["relate"] != "RN"
@@ -252,19 +244,17 @@ function distance_between_specs(spec1, spec2, relate_factor, spec2_taught=1.0; p
                 dist += missing_structure_param
             else
                 if spec1["infinite_divisibility_$(domain2)"] == "RN" && spec2["infinite_divisibility_$(domain2)"] == "RN"
-                    dist -= (1 - structure_param)
+                    dist -= (1 - double_structure_param)
                 end
             end
         end
     end    
 
-    s = 0
-
     dist = dist * instruction_bias_base^(1 - spec2_taught)
 
     # dist = dist * (1 + difficulty_coeff)
 
-    (dist, s)
+    (dist, relate_factor_used)
 end
 
 function forget_and_resynthesize_helper(distribution, t, instruction_bias=0.0, rederive_bool=true)
@@ -342,8 +332,7 @@ function find_lang_name_with_spec(spec)
     error("find_lang_name_with_spec: no lang_name with this spec found")
 end
 
-function plot_heatmap(relate_factor, title="", spec2_taught=1.0, backwards_bool=false; param_effects_distance_mod=1.0, difficulty_coeff=difficulty_coeff)
-    transition_prob_identity = transition_prob_identity_base
+function plot_heatmap(relate_factor, t, title="", spec2_taught=1.0, backwards_bool=false; param_effects_distance_mod=1.0, difficulty_coeff=difficulty_coeff)
     heatmap_values = []
     for i in 1:length(language_names)
         l1 = language_names_pretty[i] 
@@ -352,22 +341,14 @@ function plot_heatmap(relate_factor, title="", spec2_taught=1.0, backwards_bool=
             l2 = language_names_pretty[j]
             l1_spec = language_name_to_spec[l1]
             l2_spec = language_name_to_spec[l2]
-            dist, s = distance_between_specs(l1_spec, l2_spec, relate_factor, j < 21 ? spec2_taught : 0.0, param_effects_distance_mod=param_effects_distance_mod, difficulty_coeff=difficulty_coeff)
+            dist, relate_factor_used = distance_between_specs(l1_spec, l2_spec, relate_factor, j < 21 ? spec2_taught : 0.0, param_effects_distance_mod=param_effects_distance_mod, difficulty_coeff=difficulty_coeff)
+
             if dist == 0
-                transition_prob = transition_prob_identity
+                transition_prob = transition_prob_base^(-t*transition_prob_identity_rate)
             else
-                # if s == -1 
-                    transition_prob = (1 - transition_prob_identity) * transition_prob_base^(-dist)
-                # else
-                    # if !backwards_bool
-                        # transition_prob = 0                        
-                    # else
-                        # transition_prob = 2 * (1 - transition_prob_identity) * transition_prob_base^(-dist)
-                        # w = 0.1
-                        # transition_prob = ((1 - w) * transition_prob_identity + w * 1.0) - transition_prob_identity # 0.001
-                    # end
-                # end
+                transition_prob = transition_prob_base^(-dist)
             end
+
             push!(heatmap_values[end], transition_prob)
         end
         heatmap_values[end] = heatmap_values[end] ./ sum(heatmap_values[end])
@@ -381,7 +362,7 @@ function compute_next_distribution(curr_distribution, t, spec2_taught=1.0, backw
     relate_factor = t * relate_task_proportion * relate_factor_coefficient
     relate_factor = relate_factor > 1 ? 1 : relate_factor
     push!(relate_factors, relate_factor)
-    transition_probabilities, _ = plot_heatmap(relate_factor, "", spec2_taught, backwards_bool, param_effects_distance_mod=param_effects_distance_mod, difficulty_coeff=difficulty_coeff)
+    transition_probabilities, _ = plot_heatmap(relate_factor, t, "", spec2_taught, backwards_bool, param_effects_distance_mod=param_effects_distance_mod, difficulty_coeff=difficulty_coeff)
     next_distribution = map(x -> 0.0, 1:length(language_names))
 
     normalizer_jk_dict = Dict()
@@ -411,21 +392,22 @@ end
 
 # # BASE ACCURACY COMPUTATION
 # good curriculum
-scale_factor = 4.0
+inf_scale_factor = 3.0
+analogy_arith_scale_factor = 1.0
 good_task_dict = Dict([
-    "halve_task" => (halve_task, 20.0),
-    "double_task" => (double_task, 20.0),
-    "split_task" => (split_task, 10.0),
-    "combine_task" => (combine_task, 10.0),
-    "divide_task" => (divide_task, 10.0),
-    "is_a_number_task" => (is_a_number_task, 18.0), # 15 vs. 0 MODIFY
-    "arithmetic_task" => (arithmetic_task, 6.0), # MODIFY
-    "subtraction_task" => (subtraction_task, 6.0),
-    "compare_task" => (compare_task, 4.0),
-    "compare_task_bad" => (compare_task_bad, 2.0),
-    "get_to_zero_space_task" => (get_to_zero_space_task, 2.0 * scale_factor),
-    "get_to_zero_rationals_task" => (get_to_zero_rationals_task, 1.0 * scale_factor),
-    "get_to_zero_weight_task" => (get_to_zero_weight_task, 1.0 * scale_factor),
+    "halve_task" => (halve_task, 17.0),
+    "double_task" => (double_task, 17.0),
+    "split_task" => (split_task, 13.0),
+    "combine_task" => (combine_task, 13.0),
+    "divide_task" => (divide_task, 13.0),
+    "is_a_number_task" => (is_a_number_task, 18.0 * analogy_arith_scale_factor), # 15 vs. 0 MODIFY
+    "arithmetic_task" => (arithmetic_task, 6.0 * analogy_arith_scale_factor), # MODIFY
+    "subtraction_task" => (subtraction_task, 6.0 * analogy_arith_scale_factor),
+    "compare_task" => (compare_task, 4.0 * analogy_arith_scale_factor),
+    "compare_task_bad" => (compare_task_bad, 2.0 * analogy_arith_scale_factor),
+    "get_to_zero_space_task" => (get_to_zero_space_task, 2.0 * inf_scale_factor),
+    "get_to_zero_rationals_task" => (get_to_zero_rationals_task, 1.5 * inf_scale_factor),
+    "get_to_zero_weight_task" => (get_to_zero_weight_task, 1.5 * inf_scale_factor),
 ])
 
 # bad curriculum
@@ -658,19 +640,19 @@ difficulty_coeff = 0.0 # 0.0
 redefine_params = (@isdefined redefine_params) ? redefine_params : true
 if redefine_params 
     # time step params
-    time_step_unit = 0.02
+    time_step_unit = 0.025
     num_time_steps = 1000 # 6000 # 5500 # 3000
 
     # utility function params 
     gamma_c = 2.0
-    cost_c = 1.0 # 0.1
+    cost_c = 2.5 # 0.1
     utility_base = 9.0 # 10000.0
     # gamma_c*t*accuracies[language_index] - cost_c *(memory_costs[language_index] + computational_costs[language_index] - 0.50)
 
     # transition probability params
     transition_prob_identity_base = 0.99
-    transition_prob_identity_rate = 0.0003
-    transition_prob_base = 4.0 # 100.0 2
+    transition_prob_identity_rate = 0.03
+    transition_prob_base = 6.0 # 100.0 2
     instruction_bias_base = 10.0
 
     # forgetting params (under forgetting model variant 1)
@@ -680,7 +662,8 @@ if redefine_params
     post_relate_mistake_prob_min = 0.01
 
     # relate factor
-    relate_factor_coefficient = 0.85 * (1 - difficulty_coeff)
+    global relate_factor_coefficient = 0.8 * (1 - difficulty_coeff)
+    # relate_factor_coefficient = 0.85 * (1 - difficulty_coeff)
     # relate_factor_coefficient = 0.4 * sqrt(utility_base / transition_prob_base)
 end
 
@@ -718,7 +701,7 @@ function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, p
     global test_name = test_name_
     params_dict["test_name"] = test_name
 
-    global relate_factor_coefficient = 0.75 * (1 - difficulty_coeff)
+    # global relate_factor_coefficient = 0.75 * (1 - difficulty_coeff)
 
     task_dict = test_name_to_task_dict[test_name]
     params_dict["curriculum"] = Dict(map(k -> k => task_dict[k][2], collect(keys(task_dict))))
