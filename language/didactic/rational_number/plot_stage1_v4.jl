@@ -1,5 +1,5 @@
 include("../../macro_compression/utils.jl")
-include("../../macro_compression/compiler_variant.jl")
+# include("../../macro_compression/compiler_variant.jl")
 
 using LinearAlgebra
 using AppleAccelerate
@@ -337,12 +337,12 @@ if redefine_params
     # utility function params 
     gamma_c = 2.0
     cost_c = 4.0 # 0.1
-    utility_base = 9.0 # 10000.0
+    utility_base = 25.0 # 10000.0
     # gamma_c*t*accuracies[language_index] - cost_c *(memory_costs[language_index] + computational_costs[language_index] - 0.50)
 
     # transition probability params
-    transition_prob_identity_rate = 0.02
-    transition_prob_base = 10.0 # 100.0 2
+    transition_prob_identity_rate = 0.03
+    transition_prob_base = 8.0 # 100.0 2
 
     # forgetting params (under forgetting model variant 1)
     pre_relate_mistake_prob_max = 0.4
