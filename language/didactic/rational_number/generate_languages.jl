@@ -325,17 +325,38 @@ language_name_to_spec = Dict([
 
 
 selected_NN_intrusions_dict = Dict([
-    "compare_op" => "nn_intrusion_compare(arg1, arg2, operator)",
-    "add_op" => "RN(arg1.numerator + arg2.numerator, arg1.denominator + arg2.denominator)",
-    "subtract_op" => "RN(arg1.numerator - arg2.numerator, arg1.denominator - arg2.denominator)",
+    "compare_op" => [
+        "nn_intrusion_compare1(arg1, arg2, operator)",
+        "nn_intrusion_compare2(arg1, arg2, operator)",
+        "nn_intrusion_compare3(arg1, arg2, operator)",
+        "nn_intrusion_compare4(arg1, arg2, operator)",
+        "nn_intrusion_compare5(arg1, arg2, operator)",
+        "nn_intrusion_compare6(arg1, arg2, operator)",
+    ],
+    "add_op" => [
+        "RN(arg1.numerator + arg2.numerator, arg1.denominator + arg2.denominator)", # (a + c) / (b + d) 
+        "RN(arg1.numerator + arg2.numerator, arg1.denominator * arg2.denominator)", # (a + c) / (b * d)
+        "RN(arg1.numerator + arg2.numerator, arg1.denominator)",                    # (a + c) / b
+        "RN(arg1.numerator + arg2.numerator, arg2.denominator)",                    # (a + c) / d
+        "RN(arg1.numerator * arg2.numerator, arg1.denominator + arg2.denominator)", # (a * c) / (b + d)
+        "RN(arg1.denominator + arg2.denominator, arg1.numerator + arg2.numerator)", # (b + d) / (a + c)
+    ],
+    "subtract_op" => [
+        "RN(arg1.numerator - arg2.numerator, arg1.denominator - arg2.denominator)", # (a - c) / (b - d) 
+        "RN(arg1.numerator - arg2.numerator, arg1.denominator * arg2.denominator)", # (a - c) / (b * d)
+        "RN(arg1.numerator - arg2.numerator, arg1.denominator)",                    # (a - c) / b
+        "RN(arg1.numerator - arg2.numerator, arg2.denominator)",                    # (a - c) / d
+        "RN(arg1.numerator * arg2.numerator, arg1.denominator - arg2.denominator)", # (a * c) / (b - d)
+        "RN(arg1.denominator - arg2.denominator, arg1.numerator - arg2.numerator)", # (b - d) / (a - c)
+    ]
 ])
 
 function generate_selected_languages(intrusions=["compare_op", "add_op", "subtract_op"])
     # original 8 specs, plus modifications to specs 5-8: for each, the 3^3 NN/UN versions
     base_language_names_to_modify = [
         "5_rational_arithmetic_understanding_language.jl", 
-        "6_space_infinite_divisibility_language.jl", 
-        "7_abstract_infinite_divisibility_language.jl",
+        # "6_space_infinite_divisibility_language.jl", 
+        # "7_abstract_infinite_divisibility_language.jl",
         "8_rational_arithmetic_ungrounded_language.jl",
     ]
     
@@ -355,7 +376,10 @@ function generate_selected_languages(intrusions=["compare_op", "add_op", "subtra
 
     end
 
-    options = ["UN", "NN", "RN"]
+    NN_option_count = minimum(map(x -> length(x), collect(values(selected_NN_intrusions_dict))))
+    NN_options = map(x -> "NN$(x)", 1:NN_option_count)
+
+    options = ["UN", NN_options..., "RN"]
     option_combos = [Iterators.product(options, options, options)...]
     filter!(c -> !(c in [("UN", "UN", "UN"), ("RN", "RN", "RN")]), option_combos)
 
@@ -368,8 +392,9 @@ function generate_selected_languages(intrusions=["compare_op", "add_op", "subtra
             for i in 1:length(option_combo)
                 function_name = intrusions[i]
                 option_name = option_combo[i]
-                if option_name == "NN"
-                    function_definition = selected_NN_intrusions_dict[function_name]
+                if occursin("NN", option_name)
+                    option_i = parse(Int, replace(option_name, "NN" => ""))
+                    function_definition = selected_NN_intrusions_dict[function_name][option_i]
                 elseif option_name == "UN"
                     function_definition = default_dict[function_name]
                 else

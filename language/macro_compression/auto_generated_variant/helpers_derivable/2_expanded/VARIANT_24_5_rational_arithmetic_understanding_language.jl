@@ -70,20 +70,12 @@ function divide_obj(x::CQ=CQ(1, 1), n::NN, m::NN)::RN
 end
 
 
-function RN_compare(x::RN, y::RN)
+function RN_add(x::RN, y::RN)
+    RN(arg1.numerator + arg2.numerator, arg1.denominator)
+end
+function RN_subtract(x::RN, y::RN)
     NullNumber
 end
-
-function RN_add(x::RN, y::RN)
-    cm = common_multiple(arg1.denominator, arg2.denominator)
-    scaled_arg1 = scale(arg1, cm / arg1.denominator)
-    scaled_arg2 = scale(arg2, cm / arg2.denominator)
-    RN(eval(:+)(scaled_arg1.numerator, scaled_arg2.numerator), cm)
-end
-
-function RN_subtract(x::RN, y::RN)
-    cm = common_multiple(arg1.denominator, arg2.denominator)
-    scaled_arg1 = scale(arg1, cm / arg1.denominator)
-    scaled_arg2 = scale(arg2, cm / arg2.denominator)
-    RN(eval(:-)(scaled_arg1.numerator, scaled_arg2.numerator), cm)
+function RN_compare(x::RN, y::RN)
+    NullNumber
 end

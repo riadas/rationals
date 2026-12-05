@@ -37,11 +37,11 @@ function scale(rn::RN, nn::NN)
    RN(rn.numerator * nn, rn.denominator * nn, false)
 end
 
+@generalize (NN_op, NN) (RN_op, RN)
+
+function RN_add(x::RN, y::RN)
+    NullNumber
+end
 function RN_subtract(x::RN, y::RN)
     NullNumber
 end
-function RN_compare(x::RN, y::RN)
-    nn_intrusion_compare(arg1, arg2, operator)
-end
-
-@generalize (NN_op, NN) (RN_op, RN)

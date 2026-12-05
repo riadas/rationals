@@ -1,5 +1,5 @@
 include("../../macro_compression/utils.jl")
-# include("../../macro_compression/compiler_variant.jl")
+include("../../macro_compression/compiler_variant.jl")
 
 using LinearAlgebra
 using AppleAccelerate
@@ -120,7 +120,7 @@ function distance_between_specs(spec1, spec2, relate_factor, spec2_taught=1.0; p
     end
 
     if spec1["relate"] != "RN" && spec2["relate"] == "RN"
-        if foldl(&, map(x -> spec1[x] == "RN", ["halve1", "halve2", "halve3", "double", "divide1", "divide2", "divide3", "multiply"]), init=true)
+        if foldl(&, map(x -> spec1[x] == "RN", ["halve1", "halve2", "halve3", "double", "divide1", "divide2", "divide3", "multiply"]), init=true) && (dist == 1.0)
             dist += 20 - 19 * relate_factor
             relate_factor_used = true
         else
@@ -284,11 +284,11 @@ end
 inf_scale_factor = 3.0
 analogy_arith_scale_factor = 1.0
 good_task_dict = Dict([
-    "halve_task" => (halve_task, 15.5),
-    "double_task" => (double_task, 15.5),
-    "split_task" => (split_task, 14.0),
-    "combine_task" => (combine_task, 14.0),
-    "divide_task" => (divide_task, 14.0),
+    "halve_task" => (halve_task, 15),
+    "double_task" => (double_task, 15),
+    "split_task" => (split_task, 14.33),
+    "combine_task" => (combine_task, 14.33),
+    "divide_task" => (divide_task, 14.33),
     "is_a_number_task" => (is_a_number_task, 18.0 * analogy_arith_scale_factor), # 15 vs. 0 MODIFY
     "arithmetic_task" => (arithmetic_task, 6.0 * analogy_arith_scale_factor), # MODIFY
     "subtraction_task" => (subtraction_task, 6.0 * analogy_arith_scale_factor),
@@ -331,18 +331,18 @@ difficulty_coeff = 0.0 # 0.0
 redefine_params = (@isdefined redefine_params) ? redefine_params : true
 if redefine_params 
     # time step params
-    time_step_unit = 0.025
+    time_step_unit = 0.03
     num_time_steps = 1000 # 6000 # 5500 # 3000
 
     # utility function params 
     gamma_c = 2.0
-    cost_c = 3.0 # 0.1
+    cost_c = 4.0 # 0.1
     utility_base = 9.0 # 10000.0
     # gamma_c*t*accuracies[language_index] - cost_c *(memory_costs[language_index] + computational_costs[language_index] - 0.50)
 
     # transition probability params
-    transition_prob_identity_rate = 0.03
-    transition_prob_base = 8.0 # 100.0 2
+    transition_prob_identity_rate = 0.02
+    transition_prob_base = 10.0 # 100.0 2
 
     # forgetting params (under forgetting model variant 1)
     pre_relate_mistake_prob_max = 0.4
@@ -351,7 +351,7 @@ if redefine_params
     post_relate_mistake_prob_min = 0.01
 
     # relate factor
-    global relate_factor_coefficient = 0.775 * (1 - difficulty_coeff)
+    global relate_factor_coefficient = 0.6 * (1 - difficulty_coeff)
     # relate_factor_coefficient = 0.85 * (1 - difficulty_coeff)
     # relate_factor_coefficient = 0.4 * sqrt(utility_base / transition_prob_base)
 end
@@ -408,22 +408,25 @@ function compute_task_accuracy_base(lang_name, task_dict)
 end
 
 function compute_task_computation_cost_base(lang_name, task_dict)
-    compute_computation_cost(lang_name, task_dict, "../..", eval_lang=false)
+    0.0
+    #compute_computation_cost(lang_name, task_dict, "../..", eval_lang=false)
 end
 
 function compute_base_accuracies_and_computation_costs()
-    saved_op_vals = Dict()
-    for op_name in ["compare_op", "add_op", "subtract_op"]
-        saved_op_vals[op_name] = Dict()
-        for definition_val in ["UN", "NN", "RN"]
-            saved_op_vals[op_name][definition_val] = -1
-        end
-    end
+    NN_option_count = minimum(map(x -> length(x), collect(values(selected_NN_intrusions_dict))))
+    NN_options = map(x -> "NN$(x)", 1:NN_option_count)
 
-    options = ["UN", "NN", "RN"]
+    options = ["UN", NN_options..., "RN"]
     option_combos = [Iterators.product(options, options, options)...]
     filter!(c -> !(c in [("UN", "UN", "UN"), ("RN", "RN", "RN")]), option_combos)
 
+    saved_op_vals = Dict()
+    for op_name in ["compare_op", "add_op", "subtract_op"]
+        saved_op_vals[op_name] = Dict()
+        for definition_val in options
+            saved_op_vals[op_name][definition_val] = -1
+        end
+    end
 
     corresponding_op_and_task = Dict([
         "arithmetic_task" => "add_op",
@@ -436,25 +439,24 @@ function compute_base_accuracies_and_computation_costs()
     base_computation_costs = Dict()
     for language_name in language_names_pretty 
         base_accuracies[language_name] = Dict()
-        base_computation_costs[language_name] = Dict()
+        # base_computation_costs[language_name] = Dict()
         for task_name in keys(good_task_dict)
             atom_task_dict = Dict()
             atom_task_dict[task_name] = (good_task_dict[task_name][1], 1)
             
             # compute accuracy of language on task
-            accuracy = compute_task_accuracy_base(language_name, atom_task_dict)
-            base_accuracies[language_name][task_name] = accuracy
-
             # compute computation cost of language on task
             ## for non-variant languages: compute from scratch
             if !occursin("VARIANT", language_name)
-                computation_cost = compute_task_computation_cost_base(language_name, atom_task_dict)
+                accuracy = compute_task_accuracy_base(language_name, atom_task_dict)
+                # computation_cost = compute_task_computation_cost_base(language_name, atom_task_dict)
+
                 if task_name in keys(corresponding_op_and_task)
                     corresponding_op = corresponding_op_and_task[task_name]
                     # store computation costs of operation tasks, for use in variant setting
                     corresponding_lang_defn = language_name_to_spec[language_name][corresponding_op]
                     if saved_op_vals[corresponding_op][corresponding_lang_defn] == -1 
-                        saved_op_vals[corresponding_op][corresponding_lang_defn] = computation_cost
+                        saved_op_vals[corresponding_op][corresponding_lang_defn] = (accuracy, computation_cost)
                     end
                 end
             ## for variant languages, use previously stored values when possible; otherwise compute from scratch
@@ -462,8 +464,9 @@ function compute_base_accuracies_and_computation_costs()
                 # if the task is not operation-based, then retrieve it from base (non-variant) language
                 if !(task_name in keys(corresponding_op_and_task))
                     base_language_name = join(split(language_name, "_")[3:end], "_")
-                    computation_cost = base_computation_costs[base_language_name][task_name]
-                
+                    accuracy = base_accuracies[base_language_name][task_name]
+                    # computation_cost = base_computation_costs[base_language_name][task_name]
+
                 else # if the task is operation-based, check if it's been previously stored -- if not (i.e. NN option), compute and store it
                     variant_num = parse(Int, split(language_name, "_")[2])
                     combo = option_combos[variant_num]
@@ -482,19 +485,21 @@ function compute_base_accuracies_and_computation_costs()
 
                     corresponding_op = corresponding_op_and_task[task_name]
                     if saved_op_vals[corresponding_op][defn] != -1
-                        computation_cost = saved_op_vals[corresponding_op][defn]
+                        accuracy, computation_cost = saved_op_vals[corresponding_op][defn]
                     else
+                        accuracy = compute_task_accuracy_base(language_name, atom_task_dict)
                         computation_cost = compute_task_computation_cost_base(language_name, atom_task_dict)
-                        saved_op_vals[corresponding_op][defn] = computation_cost
+                        saved_op_vals[corresponding_op][defn] = (accuracy, computation_cost)
                     end
 
                 end
             end
-            base_computation_costs[language_name][task_name] = computation_cost
+            # base_computation_costs[language_name][task_name] = computation_cost
+            base_accuracies[language_name][task_name] = accuracy
 
         end
     end
-    (base_accuracies, base_computation_costs)
+    (base_accuracies, nothing)
 end
 
 compute_base = (@isdefined compute_base) ? compute_base : true
@@ -504,13 +509,13 @@ end
 
 
 function plot_utility_evolution(plot_colors_, return_yvals=false)
-    plot_colors = vcat(plot_colors_, map(x -> :darkgoldenrod4, length(plot_colors_) + 1:length(language_names)))
+    plot_colors = vcat(plot_colors_, map(x -> :burlywood2, length(plot_colors_) + 1:length(language_names)))
     x_vals = collect(0:time_step_unit:num_time_steps*time_step_unit)
     line_plot = nothing 
     yvals_dict = Dict()
     max_yvals = 0.0
     min_yvals = 0.0
-    for i in 1:length(language_names)
+    for i in 1:length(language_names[1:20])
         y_vals = map(x -> gamma_c*x*accuracies[i] - cost_c *(memory_costs[i] + 0.1 * (computational_costs[i] - 0.50)), x_vals)
         max_yvals = maximum([max_yvals, maximum(y_vals)])
         min_yvals = minimum([min_yvals, minimum(y_vals)])
@@ -526,7 +531,7 @@ function plot_utility_evolution(plot_colors_, return_yvals=false)
     max_indexes = []
     maxs = []
     for i in 1:length(x_vals) 
-        vals = map(arr -> arr[i], map(n -> yvals_dict[n], 1:length(language_names)))
+        vals = map(arr -> arr[i], map(n -> yvals_dict[n], 1:length(language_names[1:20])))
         # println(vals)
         index = findall(v -> v == maximum(vals), vals)[1]
         push!(max_indexes, index)
@@ -547,7 +552,7 @@ function compute_utility_distributions(yvals_dict)
     all_distributions_utility = []
     num_time_steps = length(yvals_dict[1])
     for t in 1:num_time_steps 
-        yvals_at_t = map(i -> utility_base^(yvals_dict[i][t]), 1:length(language_names))
+        yvals_at_t = map(i -> utility_base^(yvals_dict[i][t]), 1:length(language_names[1:20]))
         yvals_at_t = yvals_at_t ./ sum(yvals_at_t)
         push!(all_distributions_utility, yvals_at_t)
     end
@@ -679,9 +684,11 @@ function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, p
 
     transition_distances, relate_indices = compute_transition_probabilities(relate_factors[1], 0.0, "", 1.0, false, param_effects_distance_mod=param_effects_distance_mod, difficulty_coeff=difficulty_coeff)
     transition_probabilities = Matrix{Float64}(undef, lang_names_N, lang_names_N)
+    # @show relate_indices 
 
     time_index = 1
     for t in 0:time_step_unit:num_time_steps*time_step_unit
+
         time_index += 1
         
         relate_factor = t * relate_task_proportion * relate_factor_coefficient
@@ -698,12 +705,13 @@ function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, p
             transition_probabilities[i, i] = diag_val
         end
 
+        # @show relate_indices
         ## relate values 
         @inbounds for idx in relate_indices 
             transition_probabilities[idx] = -distance_between_specs(specs[idx[1]], specs[idx[2]], relate_factor, param_effects_distance_mod = param_effects_distance_mod)[1]
         end
 
-        AppleAccelerate.vsmul!(vec(transition_probabilities), vec(transition_probabilities), log_transition_prob_base)
+        AppleAccelerate.vsmul!(vec(transition_probabilities), vec(transition_probabilities), Float64(log_transition_prob_base))
         AppleAccelerate.exp!(transition_probabilities, transition_probabilities)
 
         transition_probabilities ./= sum(transition_probabilities, dims=2)        
@@ -711,7 +719,8 @@ function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, p
         @inbounds for i in 1:length(language_names) 
             utility_vector[i] = compute_utility(i, t, accuracies, memory_costs, computational_costs)
         end
-        AppleAccelerate.vsmul!(utility_vector, utility_vector, log(utility_base))
+
+        AppleAccelerate.vsmul!(utility_vector, utility_vector, Float64(log(utility_base)))
         AppleAccelerate.exp!(utility_vector, utility_vector)
 
         utility_matrix .= transpose(transition_probabilities) .* utility_vector
@@ -721,7 +730,7 @@ function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, p
 
         #####
 
-        index = findall(v -> v == maximum(next_distribution), next_distribution)[1]
+        index = argmax(next_distribution)
         max_lot_indexes[time_index] = index
         max_lots[time_index] = join(split(language_names_pretty[index], "_")[2:end], " ")
         if max_lot_indexes[time_index] != max_lot_indexes[time_index - 1]
@@ -730,7 +739,6 @@ function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, p
         curr_distribution .= next_distribution
         all_distributions[time_index] .= curr_distribution
         println(max_lots[time_index])
-
 
         if intervention != "" && !final_pre_knower_stage_reached 
             # add additional tasks
@@ -755,7 +763,9 @@ function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, p
     global memory_costs = memory_costs 
     global computational_costs = computational_costs
 
-    max_lot_plot = bar(ones(length(max_lots)), color = map(i -> vcat(map(y -> plot_colors, 1:20)...)[i], max_lot_indexes), xrotation=305, size=(600, 100), legend=false, xlabel="LoT Stage", ylims=(0.0, 1.0), linecolor=:match)
+    full_plot_colors = vcat(plot_colors, map(x -> :burlywood2, 1:length(language_names)))
+
+    max_lot_plot = bar(ones(length(max_lots)), color = map(i -> full_plot_colors[i], max_lot_indexes), xrotation=305, size=(600, 100), legend=false, xlabel="LoT Stage", ylims=(0.0, 1.0), linecolor=:match)
 
     dist_plot = nothing
     dist_xs = collect(0:time_step_unit:num_time_steps*time_step_unit)
@@ -764,9 +774,9 @@ function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, p
         println(i)
         dist_ys = map(t -> all_distributions[t][i], 1:length(dist_xs))
         if isnothing(dist_plot)
-            dist_plot = plot(dist_xs, dist_ys, label= (i < 21) ? replace(language_names_pretty[i], "_language.jl" => "") : "", legend=:right, color = vcat(map(y -> plot_colors, 1:20)...)[i], size=(800, 600), title="Posterior over LoTs (Background Proposal x Utility-Based Acceptor)", ylabel="Probability", xlabel="Time", legendfontsize=5, titlefontsize=12, linewidth=2)
+            dist_plot = plot(dist_xs, dist_ys, label= (i < 21) ? replace(language_names_pretty[i], "_language.jl" => "") : "", legend=:right, color = full_plot_colors[i], size=(800, 600), title="Posterior over LoTs (Background Proposal x Utility-Based Acceptor)", ylabel="Probability", xlabel="Time", legendfontsize=5, titlefontsize=12, linewidth=2)
         else
-            dist_plot = plot(dist_plot, dist_xs, dist_ys, label= (i < 21) ? replace(language_names_pretty[i], "_language.jl" => "") : "", legend=:right, color = vcat(map(y -> plot_colors, 1:20)...)[i], size=(800, 600), title="Posterior over LoTs (Background Proposal x Utility-Based Acceptor)", ylabel="Probability", xlabel="Time", legendfontsize=5, titlefontsize=12, linewidth=2)
+            dist_plot = plot(dist_plot, dist_xs, dist_ys, label= (i < 21) ? replace(language_names_pretty[i], "_language.jl" => "") : "", legend=:right, color = full_plot_colors[i], size=(800, 600), title="Posterior over LoTs (Background Proposal x Utility-Based Acceptor)", ylabel="Probability", xlabel="Time", legendfontsize=5, titlefontsize=12, linewidth=2)
         end
     end
 

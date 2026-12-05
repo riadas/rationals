@@ -80,11 +80,11 @@ function scale(rn::RN, nn::NN)
 end
 
 function RN_add(x::RN, y::RN)
-    NullNumber
+    RN(arg1.numerator + arg2.numerator, arg1.denominator + arg2.denominator)
 end
 function RN_subtract(x::RN, y::RN)
-    RN(arg1.numerator - arg2.numerator, arg1.denominator - arg2.denominator)
+    NullNumber
 end
 function RN_compare(x::RN, y::RN)
-    NullNumber
+    nn_intrusion_compare1(arg1, arg2, operator)
 end

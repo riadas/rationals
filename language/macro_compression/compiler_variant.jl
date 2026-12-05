@@ -214,11 +214,11 @@ function primary_compression(lang_str, rules, helpers_derivable = false)
                         func_defn_lines = lines[start_index:end_index]
                         func_defn = join(func_defn_lines, "\n")
                         keep = false
-                        if general_func_name == "RN_add" && (occursin(selected_NN_intrusions_dict["add_op"], func_defn) || occursin("NullNumber", func_defn))
+                        if general_func_name == "RN_add" && (foldl(|, map(l -> occursin(l, func_defn), selected_NN_intrusions_dict["add_op"]), init=false) || occursin("NullNumber", func_defn))
                             keep = true                            
-                        elseif general_func_name == "RN_subtract" && (occursin(selected_NN_intrusions_dict["subtract_op"], func_defn) || occursin("NullNumber", func_defn))
+                        elseif general_func_name == "RN_subtract" && (foldl(|, map(l -> occursin(l, func_defn), selected_NN_intrusions_dict["subtract_op"]), init=false) || occursin("NullNumber", func_defn))
                             keep = true
-                        elseif general_func_name == "RN_compare" && (occursin(selected_NN_intrusions_dict["compare_op"], func_defn) || occursin("NullNumber", func_defn))
+                        elseif general_func_name == "RN_compare" && (foldl(|, map(l -> occursin(l, func_defn), selected_NN_intrusions_dict["compare_op"]), init=false) || occursin("NullNumber", func_defn))
                             keep = true
                         end
 
@@ -485,7 +485,7 @@ function expand(lang_str)
     # construct definition of generalized func
     # TODO: update this to handle variants 
     if occursin("RN_op", old_lang_str)
-        num_intrusions = count(x -> occursin(selected_NN_intrusions_dict[x], lang_str), ["add_op", "subtract_op", "compare_op"])
+        num_intrusions = count(x -> foldl(|, map(y -> occursin(y, lang_str), selected_NN_intrusions_dict[x]), init=false), ["add_op", "subtract_op", "compare_op"])
         if num_intrusions < 3
             RN_op_str = ""
             symbol_dict = Dict(["add_op" => ":+", "subtract_op" => ":-", "compare_op" => "op"])
@@ -775,18 +775,18 @@ function translate_spec_to_type_system(spec, helpers_derivable=false)
             if !helpers_derivable 
                 lang_template = "$(lang_template)\n\n$(helper_template)"
             end
-            num_intrusions = length(intersect(collect(values(selected_NN_intrusions_dict)), [spec["add_op"], spec["subtract_op"], spec["compare_op"]]))
+            num_intrusions = length(intersect(vcat(collect(values(selected_NN_intrusions_dict))...), [spec["add_op"], spec["subtract_op"], spec["compare_op"]]))
             
             intrusion_str = "\n\n"
-            if spec["add_op"] == selected_NN_intrusions_dict["add_op"] || spec["add_op"] == "NullNumber"
+            if spec["add_op"] in selected_NN_intrusions_dict["add_op"] || spec["add_op"] == "NullNumber"
                 intrusion_str = "$(intrusion_str)\nfunction RN_add(x::RN, y::RN)\n    $(spec["add_op"])\nend"
             end
 
-            if spec["subtract_op"] == selected_NN_intrusions_dict["subtract_op"] || spec["subtract_op"] == "NullNumber"
+            if spec["subtract_op"] in selected_NN_intrusions_dict["subtract_op"] || spec["subtract_op"] == "NullNumber"
                 intrusion_str = "$(intrusion_str)\nfunction RN_subtract(x::RN, y::RN)\n    $(spec["subtract_op"])\nend"
             end
 
-            if spec["compare_op"] == selected_NN_intrusions_dict["compare_op"] || spec["compare_op"] == "NullNumber"
+            if spec["compare_op"] in selected_NN_intrusions_dict["compare_op"] || spec["compare_op"] == "NullNumber"
                 intrusion_str = "$(intrusion_str)\nfunction RN_compare(x::RN, y::RN)\n    $(spec["compare_op"])\nend"
             end
 

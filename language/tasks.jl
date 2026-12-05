@@ -112,7 +112,11 @@ function correct_equals(x::Number, y::Number)
 end
 
 function correct_equals(x::Number, y::Bool)
-    false
+    0.5
+end
+
+function correct_equals(x::Bool, y::Number)
+    0.5
 end
 
 function correct_equals(x::Bool, y::Bool)
@@ -130,7 +134,7 @@ divide_task = ArithmeticProblem((NN(2), NN(3), :divide), RN(2, 3))
 
 is_a_number_task = NumbersBetweenZeroOne(nothing, true)
 
-arithmetic_task = ArithmeticProblem((RN(1, 3), RN(1, 3), :+), RN(2, 3))
+arithmetic_task = ArithmeticProblem((RN(1, 3), RN(1, 2), :+), RN(5, 6))
 subtraction_task = ArithmeticProblem((RN(2, 3), RN(1, 2), :-), RN(1, 6))
 
 compare_task = ArithmeticProblem((RN(1, 3), RN(1, 5), :<), false)

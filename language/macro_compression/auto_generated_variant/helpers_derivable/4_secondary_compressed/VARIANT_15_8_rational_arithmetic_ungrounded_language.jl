@@ -57,15 +57,15 @@ function scale(rn::RN, nn::NN)
 end
 
 function RN_add(x::RN, y::RN)
+    RN(arg1.numerator + arg2.numerator, arg1.denominator + arg2.denominator)
+end
+function RN_subtract(x::RN, y::RN)
+    NullNumber
+end
+function RN_compare(x::RN, y::RN)
     cm = common_multiple(arg1.denominator, arg2.denominator)
     scaled_arg1 = scale(arg1, cast_NN(cm / arg1.denominator))
     scaled_arg2 = scale(arg2, cast_NN(cm / arg2.denominator))
-    RN(add(scaled_arg1.numerator, scaled_arg2.numerator), cm)
+    compare(arg1.numerator, arg2.numerator, operator)
 
-end
-function RN_subtract(x::RN, y::RN)
-    RN(arg1.numerator - arg2.numerator, arg1.denominator - arg2.denominator)
-end
-function RN_compare(x::RN, y::RN)
-    NullNumber
 end

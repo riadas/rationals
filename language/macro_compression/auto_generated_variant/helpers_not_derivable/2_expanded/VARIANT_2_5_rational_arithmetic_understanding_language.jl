@@ -85,10 +85,6 @@ end
 function RN_subtract(x::RN, y::RN)
     NullNumber
 end
-
-function RN_compare(x::RN, y::RN, op::Symbol)
-    cm = common_multiple(arg1.denominator, arg2.denominator)
-    scaled_arg1 = scale(arg1, cm / arg1.denominator)
-    scaled_arg2 = scale(arg2, cm / arg2.denominator)
-    RN(eval(op)(scaled_arg1.numerator, scaled_arg2.numerator), cm)
+function RN_compare(x::RN, y::RN)
+    nn_intrusion_compare2(arg1, arg2, operator)
 end

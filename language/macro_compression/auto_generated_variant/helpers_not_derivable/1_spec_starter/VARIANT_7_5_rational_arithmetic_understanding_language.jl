@@ -42,9 +42,9 @@ end
 
 
 
-function RN_subtract(x::RN, y::RN)
+function RN_add(x::RN, y::RN)
     NullNumber
 end
-function RN_compare(x::RN, y::RN)
-    nn_intrusion_compare(arg1, arg2, operator)
+function RN_subtract(x::RN, y::RN)
+    NullNumber
 end

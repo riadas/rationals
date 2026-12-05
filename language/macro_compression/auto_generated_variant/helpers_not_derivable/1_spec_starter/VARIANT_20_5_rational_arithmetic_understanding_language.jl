@@ -43,5 +43,11 @@ end
 
 
 function RN_add(x::RN, y::RN)
+    RN(arg1.numerator + arg2.numerator, arg1.denominator * arg2.denominator)
+end
+function RN_subtract(x::RN, y::RN)
     NullNumber
+end
+function RN_compare(x::RN, y::RN)
+    nn_intrusion_compare4(arg1, arg2, operator)
 end

@@ -64,19 +64,11 @@ function scale(rn::RN, nn::NN)
 end
 
 function RN_add(x::RN, y::RN)
-    NullNumber
+    RN(arg1.numerator + arg2.numerator, arg1.denominator * arg2.denominator)
 end
 function RN_subtract(x::RN, y::RN)
-    cm = common_multiple(arg1.denominator, arg2.denominator)
-    scaled_arg1 = scale(arg1, cast_NN(cm / arg1.denominator))
-    scaled_arg2 = scale(arg2, cast_NN(cm / arg2.denominator))
-    RN(subtract(scaled_arg1.numerator, scaled_arg2.numerator), cm)
- 
+    NullNumber
 end
 function RN_compare(x::RN, y::RN)
-    cm = common_multiple(arg1.denominator, arg2.denominator)
-    scaled_arg1 = scale(arg1, cast_NN(cm / arg1.denominator))
-    scaled_arg2 = scale(arg2, cast_NN(cm / arg2.denominator))
-    compare(arg1.numerator, arg2.numerator, operator)
- 
+    nn_intrusion_compare4(arg1, arg2, operator)
 end

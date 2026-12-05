@@ -70,16 +70,16 @@ function divide_obj(x::CQ=CQ(1, 1), n::NN, m::NN)::RN
 end
 
 
+function RN_add(x::RN, y::RN)
+    NullNumber
+end
 function RN_subtract(x::RN, y::RN)
     NullNumber
 end
-function RN_compare(x::RN, y::RN)
-    nn_intrusion_compare(arg1, arg2, operator)
-end
 
-function RN_add(x::RN, y::RN)
+function RN_compare(x::RN, y::RN, op::Symbol)
     cm = common_multiple(arg1.denominator, arg2.denominator)
     scaled_arg1 = scale(arg1, cm / arg1.denominator)
     scaled_arg2 = scale(arg2, cm / arg2.denominator)
-    RN(eval(:+)(scaled_arg1.numerator, scaled_arg2.numerator), cm)
+    RN(eval(op)(scaled_arg1.numerator, scaled_arg2.numerator), cm)
 end

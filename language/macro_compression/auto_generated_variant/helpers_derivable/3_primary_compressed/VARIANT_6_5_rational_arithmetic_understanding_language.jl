@@ -38,11 +38,14 @@ end
 @relate (combine_obj, CQ) (multiply_m, RN)
 @relate (divide_obj, CQ) (divide_n_m, RN)
 
+@generalize (NN_op, NN) (RN_op, RN)
+
+function RN_add(x::RN, y::RN)
+    NullNumber
+end
 function RN_subtract(x::RN, y::RN)
     NullNumber
 end
 function RN_compare(x::RN, y::RN)
-    NullNumber
+    nn_intrusion_compare6(arg1, arg2, operator)
 end
-
-@generalize (NN_op, NN) (RN_op, RN)

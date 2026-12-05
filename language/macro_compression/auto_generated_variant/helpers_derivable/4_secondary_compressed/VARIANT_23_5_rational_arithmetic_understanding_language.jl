@@ -31,5 +31,8 @@ end
 @generalize (NN_op, NN) (RN_op, RN)
 
 function RN_add(x::RN, y::RN)
-    RN(arg1.numerator + arg2.numerator, arg1.denominator + arg2.denominator)
+    RN(arg1.numerator + arg2.numerator, arg1.denominator * arg2.denominator)
+end
+function RN_subtract(x::RN, y::RN)
+    NullNumber
 end

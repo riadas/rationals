@@ -304,7 +304,7 @@ function subtract(arg1::RationalNumber, arg2::RationalNumber)
     NullNumber
 end
 
-function nn_intrusion_compare(arg1::RationalNumber, arg2::RationalNumber, operator::Symbol)
+function nn_intrusion_compare1(arg1::RationalNumber, arg2::RationalNumber, operator::Symbol)
     if arg1.denominator == arg2.denominator
         eval(operator)(arg1.numerator, arg2.numerator)
     elseif arg1.numerator == arg2.numerator 
@@ -314,8 +314,58 @@ function nn_intrusion_compare(arg1::RationalNumber, arg2::RationalNumber, operat
     end
 end
 
+function nn_intrusion_compare2(arg1::RationalNumber, arg2::RationalNumber, operator::Symbol)
+    if arg1.denominator == arg2.denominator
+        eval(operator)(arg1.numerator, arg2.numerator)
+    elseif arg1.numerator == arg2.numerator 
+        eval(operator)(arg1.denominator, arg2.denominator)
+    else 
+        eval(operator)(arg1.numerator + arg1.denominator, arg2.numerator + arg2.denominator)
+    end
+end
+
+function nn_intrusion_compare3(arg1::RationalNumber, arg2::RationalNumber, operator::Symbol)
+    if arg1.denominator == arg2.denominator
+        eval(operator)(arg1.numerator, arg2.numerator)
+    elseif arg1.numerator == arg2.numerator 
+        eval(operator)(arg1.denominator, arg2.denominator)
+    else
+        eval(operator)(arg1.denominator - arg1.numerator, arg2.denominator - arg2.numerator)
+    end
+end
+
+function nn_intrusion_compare4(arg1::RationalNumber, arg2::RationalNumber, operator::Symbol)
+    if arg1.denominator == arg2.denominator
+        eval(operator)(arg1.numerator, arg2.numerator)
+    elseif arg1.numerator == arg2.numerator 
+        eval(operator)(arg1.denominator, arg2.denominator)
+    else
+        eval(operator)(arg1.numerator * arg1.denominator, arg2.numerator * arg2.denominator)
+    end
+end
+
+function nn_intrusion_compare5(arg1::RationalNumber, arg2::RationalNumber, operator::Symbol)
+    if arg1.denominator == arg2.denominator
+        eval(operator)(arg1.numerator, arg2.numerator)
+    elseif arg1.numerator == arg2.numerator 
+        eval(operator)(arg1.denominator, arg2.denominator)
+    else
+        eval(operator)(arg1.numerator, arg2.numerator)
+    end
+end
+
+function nn_intrusion_compare6(arg1::RationalNumber, arg2::RationalNumber, operator::Symbol)
+    if arg1.denominator == arg2.denominator
+        eval(operator)(arg1.numerator, arg2.numerator)
+    elseif arg1.numerator == arg2.numerator 
+        eval(operator)(arg1.denominator, arg2.denominator)
+    else
+        eval(operator)(arg1.denominator, arg2.denominator)
+    end
+end
+
 function compare(arg1::RationalNumber, arg2::RationalNumber, operator::Symbol)
-    nn_intrusion_compare(arg1, arg2, operator) 
+    nn_intrusion_compare1(arg1, arg2, operator) 
 end
 
 function multiply(arg1::RationalNumber, arg2::RationalNumber)
