@@ -135,11 +135,27 @@ divide_task = ArithmeticProblem((NN(2), NN(3), :divide), RN(2, 3))
 is_a_number_task = NumbersBetweenZeroOne(nothing, true)
 
 arithmetic_task = ArithmeticProblem((RN(1, 3), RN(1, 2), :+), RN(5, 6))
-subtraction_task = ArithmeticProblem((RN(2, 3), RN(1, 2), :-), RN(1, 6))
+arithmetic_task2 = ArithmeticProblem((RN(2, 3), RN(1, 6), :+), RN(5, 6))
+arithmetic_task3 = ArithmeticProblem((RN(1, 3), RN(1, 3), :+), RN(2, 3))
+
+subtraction_task = ArithmeticProblem((RN(1, 2), RN(1, 5), :-), RN(3, 10)) 
+subtraction_task2 = ArithmeticProblem((RN(1, 4), RN(1, 6), :-), RN(1, 12))
+subtraction_task3 = ArithmeticProblem((RN(2, 3), RN(1, 2), :-), RN(1, 6))
 
 compare_task = ArithmeticProblem((RN(1, 3), RN(1, 5), :<), false)
-
 compare_task_bad = ArithmeticProblem((RN(1, 5), RN(2, 5), :<), true)
+
+addition_tasks = [
+    (arithmetic_task, 2),
+    (arithmetic_task2, 2),
+    (arithmetic_task3, 0.25)
+]
+
+subtraction_tasks = [
+    (subtraction_task, 2),
+    (subtraction_task2, 2),
+    (subtraction_task3, 0.25)
+]
 
 get_to_zero_space_task = GetToZeroSpace(nothing, true)
 get_to_zero_rationals_task = GetToZeroRationals(nothing, true)
@@ -188,6 +204,17 @@ function format(op)
     end
 end
 
+function evaluate_task(tasks::AbstractArray)
+    total_score = 0
+    total_weight = 0
+    for task_tuple in tasks 
+        task, weight = task_tuple 
+        s = evaluate(task)
+        total_score += s * weight
+        total_weight += weight
+    end
+    total_score / total_weight
+end
 
 function compute_score(lang_name, dataset, dir_prefix="")
     num_tasks = sum(map(k -> dataset[k][2], [keys(dataset)...]))

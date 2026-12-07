@@ -347,7 +347,7 @@ selected_NN_intrusions_dict = Dict([
         "RN(arg1.numerator - arg2.numerator, arg1.denominator)",                    # (a - c) / b
         "RN(arg1.numerator - arg2.numerator, arg2.denominator)",                    # (a - c) / d
         "RN(arg1.numerator * arg2.numerator, arg1.denominator - arg2.denominator)", # (a * c) / (b - d)
-        "RN(arg1.denominator - arg2.denominator, arg1.numerator - arg2.numerator)", # (b - d) / (a - c)
+        "RN(arg1.denominator - arg2.denominator, arg1.numerator * arg2.numerator)", # (b - d) / (a * c)
     ]
 ])
 
@@ -382,6 +382,7 @@ function generate_selected_languages(intrusions=["compare_op", "add_op", "subtra
     options = ["UN", NN_options..., "RN"]
     option_combos = [Iterators.product(options, options, options)...]
     filter!(c -> !(c in [("UN", "UN", "UN"), ("RN", "RN", "RN")]), option_combos)
+    # filter!(c -> !(c in [Iterators.product(["UN", "RN"], ["UN", "RN"], ["UN", "RN"])...]), option_combos)
 
     new_language_names = []
     for language_name in base_language_names_to_modify

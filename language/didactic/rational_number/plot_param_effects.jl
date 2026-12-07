@@ -15,10 +15,10 @@ function check_phase_order(phase_list, first_phase_prefixes, second_phase_prefix
 end
 
 distance_modifiers = [1.0]
-for i in 1:9
-    m = (distance_modifiers[end] + 0.124) / 2
-    push!(distance_modifiers, m) 
-end
+# for i in 1:9
+#     m = (distance_modifiers[end] + 0.124) / 2
+#     push!(distance_modifiers, m) 
+# end
 
 arrs = []
 results = []
@@ -32,7 +32,7 @@ for distance_modifier_index in 1:length(distance_modifiers)
     utility_results = []
     MAP_results = []
 
-    modifiers = collect(-1.0:0.1:3.0) # collect(-0.59:0.01:0.59) # collect(-1.18:0.02:1.18)
+    modifiers = collect(-1.0:0.5:3.0) # collect(-1.0:0.1:3.0) # collect(-0.59:0.01:0.59) # collect(-1.18:0.02:1.18)
     for modifier_index in 1:length(modifiers)
         @show modifier_index 
         modifier = modifiers[modifier_index]
@@ -44,7 +44,7 @@ for distance_modifier_index in 1:length(distance_modifiers)
         max_lots, 
         max_lot_plot, 
         accuracy_over_time_plot, 
-        average_accuracy_over_time_plot) = run_test(curr_test_name, "", param_effects_memory_mod = modifier, param_effects_distance_mod = distance_modifier)
+        average_accuracy_over_time_plot) = run_test(curr_test_name, "", param_effects_memory_mod = modifier, param_effects_distance_mod = distance_modifier, infinite_scale=Dict(["default" => inf_cost, "param_effects_mod" => Dict("matter" => 0.0, "number" => 0.0)]))
 
         # utility order check
         utility_correct_order = check_phase_order(maxs, ["splitting", "ungrounded"], ["understanding", "infinite"], length(max_lots) + 1)

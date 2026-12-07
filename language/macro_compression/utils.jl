@@ -65,12 +65,18 @@ function compute_memory_costs_compressed(; infinite_scale=1.0, helpers_derivable
                 end
             end
         end
-        
-        if spec["relate"] == "RN"
-            s = s * (1.0 + param_effects_memory_mod)
-        end
         push!(sizes, s)
     end 
+
+    relate_size = sizes[4]
+    for i in 1:length(filenames)
+        spec = language_name_to_spec[filenames[i]]
+        s = sizes[i]
+        if spec["relate"] == "RN"
+            s = s - relate_size + relate_size * (1.0 + param_effects_memory_mod)
+        end
+        sizes[i] = s
+    end
 
     if baseline_variant 
         # analogy does not compress size of arithmetic in baseline model (U) variant 

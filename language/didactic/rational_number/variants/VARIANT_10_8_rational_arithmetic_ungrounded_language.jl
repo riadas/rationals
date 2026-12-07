@@ -104,7 +104,7 @@ function add(arg1::NaturalNumber, arg2::NaturalNumber)::NaturalNumber
 end
 
 function subtract(arg1::NaturalNumber, arg2::NaturalNumber)::NaturalNumber
-    arg1.value >= arg2.value ? NaturalNumber(arg1.value - arg2.value) : error("$(arg1.value) less than $(arg2.value)")
+    arg1.value >= arg2.value ? NaturalNumber(arg1.value - arg2.value) : NaturalNumber(-1)
 end
 
 function multiply(arg1::NaturalNumber, arg2::NaturalNumber)::NaturalNumber
@@ -112,7 +112,7 @@ function multiply(arg1::NaturalNumber, arg2::NaturalNumber)::NaturalNumber
 end
 
 function divide_whole(arg1::NaturalNumber, arg2::NaturalNumber)::NaturalNumber
-    arg1.value % arg2.value == 0 ? NaturalNumber(Int(arg1.value / arg2.value)) : error("not divisible")
+    arg1.value % arg2.value == 0 ? NaturalNumber(Int(arg1.value / arg2.value)) : NaturalNumber(-1)
 end
 
 function compare(arg1::NaturalNumber, arg2::NaturalNumber, operator::Symbol)

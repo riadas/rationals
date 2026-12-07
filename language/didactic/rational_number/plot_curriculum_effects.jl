@@ -1,11 +1,11 @@
 
 
 compute_base = false
-model_file_name = "plot_stage1_v4.jl"
+model_file_name = "plot_stage1_v4.jl" # model_file_name = "temp_plot_stage1_v4.jl"
 include(model_file_name)
 curr_test_name = "good_curriculum"
 
-physical_percentages = collect(0.0:0.02:1.0)
+physical_percentages = collect(0.0:0.01:1.0)
 # physical_percentages = [0.3]
 
 symbolic_physical_task_names = ["is_a_number_task", "arithmetic_task", "subtraction_task", "compare_task", "compare_task_bad"]
@@ -16,8 +16,11 @@ num_infinite_div_number_tasks = test_name_to_task_dict[curr_test_name]["get_to_z
 num_infinite_div_matter_tasks = test_name_to_task_dict[curr_test_name]["get_to_zero_weight_task"][2]
 
 difficulty_coeff_to_all_data = Dict()
-difficulty_coeffs = collect(0.0:0.1:1.0)
-# difficulty_coeffs = [0.0, 0.4]
+# difficulty_coeffs = collect(0.0:0.1:1.0)
+# difficulty_coeffs = filter(x -> !(x in [0.0, 0.4]), collect(0.0:0.1:1.0))
+# difficulty_coeffs = [0.1, 0.2, 0.3]
+# difficulty_coeffs = [0.5, 0.6, 0.7]
+difficulty_coeffs = [0.8, 0.9, 1.0]
 for d in difficulty_coeffs 
     @show d
     global difficulty_coeff = d
@@ -46,18 +49,18 @@ for d in difficulty_coeffs
         # test_name_to_task_dict[curr_test_name]["get_to_zero_rationals_task"] = (get_to_zero_rationals_task, 0)
         # test_name_to_task_dict[curr_test_name]["get_to_zero_weight_task"] = (get_to_zero_weight_task, 0)
 
-        line_plot, maxs, max_utility_plot, _, _, _, _, _ = run_test(curr_test_name, "", param_effects_memory_mod=0.0, param_effects_distance_mod=1.0, forget=false, baseline_variant=true, difficulty_coeff=d)
+        line_plot, maxs, max_utility_plot, _, _, _, _, _ = run_test(curr_test_name, "", param_effects_memory_mod=0.0, param_effects_distance_mod=1.0, infinite_scale=Dict(["default" => inf_cost, "param_effects_mod" => Dict("matter" => 0.0, "number" => 0.0)]), forget=false, baseline_variant=true, difficulty_coeff=d)
 
-        final_stage_arrival_times_utility = findall(x -> occursin("abstract infinite divisibility", x) && !occursin("arith", x), maxs) # max_lots
+        final_stage_arrival_times_utility = findall(x -> occursin("rational arithmetic understanding", x) || occursin("infinite", x) && !occursin("arith", x), maxs) # max_lots
         if final_stage_arrival_times_utility == []
             arrival_time_utility = length(maxs) + 1
         else
             arrival_time_utility = minimum(final_stage_arrival_times_utility)
         end
 
-        _, _, _, dist_plot, max_lots, max_lot_plot, accuracy_over_time_plot, average_accuracy_over_time_plot = run_test(curr_test_name, "", param_effects_memory_mod=0.0, param_effects_distance_mod=1.0, forget=false, baseline_variant=false, difficulty_coeff=d)
+        _, _, _, dist_plot, max_lots, max_lot_plot, accuracy_over_time_plot, average_accuracy_over_time_plot = run_test(curr_test_name, "", param_effects_memory_mod=0.0, infinite_scale=Dict(["default" => inf_cost, "param_effects_mod" => Dict("matter" => 0.0, "number" => 0.0)]), param_effects_distance_mod=1.0, forget=false, baseline_variant=false, difficulty_coeff=d)
 
-        final_stage_arrival_times = findall(x -> occursin("abstract infinite divisibility", x) && !occursin("arith", x), max_lots) # max_lots
+        final_stage_arrival_times = findall(x -> occursin("rational arithmetic understanding", x) || occursin("infinite", x) && !occursin("arith", x), max_lots) # max_lots
         if final_stage_arrival_times == []
             arrival_time = length(max_lots) + 1
         else
@@ -70,12 +73,13 @@ for d in difficulty_coeffs
 
         # plot(dist_plot, max_lot_plot, layout=(2, 1))
 
-        push!(curr_plots, (deepcopy(line_plot), deepcopy(max_utility_plot)))
+        # push!(curr_plots, (deepcopy(line_plot), deepcopy(max_utility_plot)))
         push!(full_knower_arrival_times, arrival_time)
         push!(full_knower_arrival_times_utility, arrival_time_utility)
-        push!(all_data, (line_plot, maxs, max_utility_plot, dist_plot, max_lots, max_lot_plot, accuracy_over_time_plot, average_accuracy_over_time_plot))
+        # push!(all_data, (line_plot, maxs, max_utility_plot, dist_plot, max_lots, max_lot_plot, accuracy_over_time_plot, average_accuracy_over_time_plot))
+        push!(all_data, (nothing, maxs, max_utility_plot, nothing, max_lots, max_lot_plot, nothing, nothing))
 
-        open("temp.txt", "w+") do f 
+        open("temp_right.txt", "w+") do f 
             write(f, join(full_knower_arrival_times, "\n"))
         end
 
@@ -98,131 +102,131 @@ end
 global difficulty_coeff = 0.0
 
 all_data = difficulty_coeff_to_all_data[difficulty_coeffs[1]]
-plot(map(x -> x[6], all_data)..., layout=(length(all_data), 1), title="", xlabel="", ylabel="", ticks=false, size=(4000, 4000))
+plot(map(x -> x[3], all_data)..., layout=(length(all_data), 1), title="", xlabel="", ylabel="", ticks=false, size=(4000, 4000))
 
-# plot arrival times 
-UB_data = []
-U_data = []
+# # plot arrival times 
+# UB_data = []
+# U_data = []
 
-for d in difficulty_coeffs 
-    all_data = difficulty_coeff_to_all_data[d]
+# for d in difficulty_coeffs 
+#     all_data = difficulty_coeff_to_all_data[d]
 
-    UB_full_knower_arrival_times = [] 
-    U_arith_and_analogy_arrival_times = []
-    for i in 1:length(all_data)
-        maxs = all_data[i][2]
-        max_lots = all_data[i][5]
+#     UB_full_knower_arrival_times = [] 
+#     U_arith_and_analogy_arrival_times = []
+#     for i in 1:length(all_data)
+#         maxs = all_data[i][2]
+#         max_lots = all_data[i][5]
 
-        final_stage_arrival_times = findall(x -> occursin("abstract infinite divisibility", x) && !occursin("arith", x), max_lots) # max_lots
-        if final_stage_arrival_times == []
-            arrival_time = length(max_lots) + 1
-        else
-            arrival_time = minimum(final_stage_arrival_times)
-        end
-        push!(UB_full_knower_arrival_times, arrival_time)
+#         final_stage_arrival_times = findall(x -> occursin("rational arithmetic understanding", x) || occursin("infinite", x) && !occursin("arith", x), max_lots) # max_lots
+#         if final_stage_arrival_times == []
+#             arrival_time = length(max_lots) + 1
+#         else
+#             arrival_time = minimum(final_stage_arrival_times)
+#         end
+#         push!(UB_full_knower_arrival_times, arrival_time)
 
-        U_arith_and_analogy_arrival_times_ = findall(x -> occursin("arithmetic understanding", x) || occursin("divisibility", x) && !occursin("no arith", x), maxs) # max_lots
-        if U_arith_and_analogy_arrival_times_ == []
-            arrival_time = length(max_lots) + 1
-        else
-            arrival_time = minimum(U_arith_and_analogy_arrival_times_)
-        end
-        push!(U_arith_and_analogy_arrival_times, arrival_time)
-    end
-    push!(UB_data, UB_full_knower_arrival_times)
-    push!(U_data, U_arith_and_analogy_arrival_times)
-end
+#         U_arith_and_analogy_arrival_times_ = findall(x -> occursin("rational arithmetic understanding", x) || occursin("infinite", x) && !occursin("arith", x), maxs) # max_lots
+#         if U_arith_and_analogy_arrival_times_ == []
+#             arrival_time = length(max_lots) + 1
+#         else
+#             arrival_time = minimum(U_arith_and_analogy_arrival_times_)
+#         end
+#         push!(U_arith_and_analogy_arrival_times, arrival_time)
+#     end
+#     push!(UB_data, UB_full_knower_arrival_times)
+#     push!(U_data, U_arith_and_analogy_arrival_times)
+# end
 
-# plot(all_data[1][4], legend=false)
+# # plot(all_data[1][4], legend=false)
 
-colors = reverse(collect(palette(:acton25)[1:2:21]))
-labels = map(x -> """$(x)$(x != 0 ? "0" : "")th percentile""", collect(10:-1:0))
+# colors = reverse(collect(palette(:acton25)[1:2:21]))
+# labels = map(x -> """$(x)$(x != 0 ? "0" : "")th percentile""", collect(10:-1:0))
 
-p = nothing
-for i in 1:length(UB_data) 
-    UB_data_at_d = UB_data[i]
-    if i == 1 
-        p = plot(physical_percentages, UB_data_at_d, color=colors[i], label=labels[i], linewidth=2)
-    else
-        plot!(physical_percentages, UB_data_at_d, color=colors[i], label=labels[i], linewidth=2)
-    end
-end
+# p = nothing
+# for i in 1:length(UB_data) 
+#     UB_data_at_d = UB_data[i]
+#     if i == 1 
+#         p = plot(physical_percentages, UB_data_at_d, color=colors[i], label=labels[i], linewidth=2)
+#     else
+#         plot!(physical_percentages, UB_data_at_d, color=colors[i], label=labels[i], linewidth=2)
+#     end
+# end
 
-p2 = nothing
-for i in 1:length(U_data[1:end]) 
-    U_data_at_d = U_data[i]
-    if i == 1 
-        p2 = plot(physical_percentages, U_data_at_d, color=colors[i], label=labels[i], linewidth=2)
-    else
-        plot!(physical_percentages, U_data_at_d, color=colors[i], label=labels[i], linewidth=2)
-    end
-end
+# p2 = nothing
+# for i in 1:length(U_data[1:end]) 
+#     U_data_at_d = U_data[i]
+#     if i == 1 
+#         p2 = plot(physical_percentages, U_data_at_d, color=colors[i], label=labels[i], linewidth=2)
+#     else
+#         plot!(physical_percentages, U_data_at_d, color=colors[i], label=labels[i], linewidth=2)
+#     end
+# end
 
-p_summary = plot(p, p2, layout=(2, 1), size=(1000, 1000))
+# p_summary = plot(p, p2, layout=(2, 1), size=(1000, 1000))
 
-initial_memory_index = 1
-final_memory_index = 9
+# initial_memory_index = 1
+# final_memory_index = 9
 
-initial_memory_min_arrival_time = minimum(UB_data[initial_memory_index])
-initial_memory_min_arrival_ratio = findall(x -> x == initial_memory_min_arrival_time, UB_data[initial_memory_index])[1]
+# initial_memory_min_arrival_time = minimum(UB_data[initial_memory_index])
+# initial_memory_min_arrival_ratio = findall(x -> x == initial_memory_min_arrival_time, UB_data[initial_memory_index])[1]
 
-final_memory_min_arrival_time = minimum(UB_data[final_memory_index])
-final_memory_min_arrival_ratio = findall(x -> x == final_memory_min_arrival_time, UB_data[final_memory_index])[1]
+# final_memory_min_arrival_time = minimum(UB_data[final_memory_index])
+# final_memory_min_arrival_ratio = findall(x -> x == final_memory_min_arrival_time, UB_data[final_memory_index])[1]
 
-midpoint_ratio = Int(round((initial_memory_min_arrival_ratio + final_memory_min_arrival_ratio) / 2))
+# midpoint_ratio = Int(round((initial_memory_min_arrival_ratio + final_memory_min_arrival_ratio) / 2))
 
-delta = min(abs(initial_memory_min_arrival_ratio - midpoint_ratio), final_memory_min_arrival_ratio - midpoint_ratio)
+# delta = min(abs(initial_memory_min_arrival_ratio - midpoint_ratio), final_memory_min_arrival_ratio - midpoint_ratio)
 
-init_test_ratio = midpoint_ratio - delta 
-final_test_ratio = midpoint_ratio + delta 
+# init_test_ratio = midpoint_ratio - delta 
+# final_test_ratio = midpoint_ratio + delta 
 
-init_test_index = init_test_ratio
-final_test_index = final_test_ratio
-midpoint_test_index = midpoint_ratio
+# init_test_index = init_test_ratio
+# final_test_index = final_test_ratio
+# midpoint_test_index = midpoint_ratio
 
-UB_change_data = []
-for i in collect(initial_memory_index:final_memory_index)
-    UB_data_at_d = UB_data[i]
-    init_test_arrival_time = UB_data_at_d[init_test_index]
-    final_test_arrival_time = UB_data_at_d[final_test_index]
-    midpoint_test_arrival_time = UB_data_at_d[midpoint_test_index]
+# UB_change_data = []
+# for i in collect(initial_memory_index:final_memory_index)
+#     UB_data_at_d = UB_data[i]
+#     init_test_arrival_time = UB_data_at_d[init_test_index]
+#     final_test_arrival_time = UB_data_at_d[final_test_index]
+#     midpoint_test_arrival_time = UB_data_at_d[midpoint_test_index]
 
-    init_change = init_test_arrival_time - midpoint_test_arrival_time
-    final_change = final_test_arrival_time - midpoint_test_arrival_time
+#     init_change = init_test_arrival_time - midpoint_test_arrival_time
+#     final_change = final_test_arrival_time - midpoint_test_arrival_time
 
-    push!(UB_change_data, [-init_change, -final_change])
-end
+#     push!(UB_change_data, [-init_change, -final_change])
+# end
 
-U_change_data = []
-for i in collect(initial_memory_index:final_memory_index)
-    U_data_at_d = U_data[i]
-    init_test_arrival_time = U_data_at_d[init_test_index]
-    final_test_arrival_time = U_data_at_d[final_test_index]
-    midpoint_test_arrival_time = U_data_at_d[midpoint_test_index]
+# U_change_data = []
+# for i in collect(initial_memory_index:final_memory_index)
+#     U_data_at_d = U_data[i]
+#     init_test_arrival_time = U_data_at_d[init_test_index]
+#     final_test_arrival_time = U_data_at_d[final_test_index]
+#     midpoint_test_arrival_time = U_data_at_d[midpoint_test_index]
 
-    init_change = init_test_arrival_time - midpoint_test_arrival_time
-    final_change = final_test_arrival_time - midpoint_test_arrival_time
+#     init_change = init_test_arrival_time - midpoint_test_arrival_time
+#     final_change = final_test_arrival_time - midpoint_test_arrival_time
 
-    push!(U_change_data, [-init_change, -final_change])
-end
+#     push!(U_change_data, [-init_change, -final_change])
+# end
 
-memory_indexes = collect(initial_memory_index:final_memory_index)
+# memory_indexes = collect(initial_memory_index:final_memory_index)
 
-UB_init_direction_plot = bar(memory_indexes, reverse(map(p -> p[1], UB_change_data)), ylims=(-200.0, 200.0), legend=false, color="#666666ff")
-UB_final_direction_plot = bar(memory_indexes, reverse(map(p -> p[2], UB_change_data)), ylims=(-200.0, 200.0), legend=false, color="#ff0000ff")
-UB_change_plot = bar(memory_indexes, reverse(map(p -> p[2] - p[1], UB_change_data)), ylims=(-200.0, 200.0), legend=false, color="#d46262ff")
+# UB_init_direction_plot = bar(memory_indexes, reverse(map(p -> p[1], UB_change_data)), ylims=(-200.0, 200.0), legend=false, color="#666666ff")
+# UB_final_direction_plot = bar(memory_indexes, reverse(map(p -> p[2], UB_change_data)), ylims=(-200.0, 200.0), legend=false, color="#ff0000ff")
+# UB_change_plot = bar(memory_indexes, reverse(map(p -> p[2] - p[1], UB_change_data)), ylims=(-200.0, 200.0), legend=false, color="#d46262ff")
 
-U_init_direction_plot = bar(memory_indexes, reverse(map(p -> p[1], U_change_data)), ylims=(-15.0, 15.0), legend=false, color="#666666ff")
-U_final_direction_plot = bar(memory_indexes, reverse(map(p -> p[2], U_change_data)), ylims=(-15.0, 15.0), legend=false, color="#ff0000ff")
-U_change_plot = bar(memory_indexes, reverse(map(p -> p[2] - p[1], U_change_data)), ylims=(-15.0, 15.0), legend=false, color="#d46262ff")
+# U_init_direction_plot = bar(memory_indexes, reverse(map(p -> p[1], U_change_data)), ylims=(-15.0, 15.0), legend=false, color="#666666ff")
+# U_final_direction_plot = bar(memory_indexes, reverse(map(p -> p[2], U_change_data)), ylims=(-15.0, 15.0), legend=false, color="#ff0000ff")
+# U_change_plot = bar(memory_indexes, reverse(map(p -> p[2] - p[1], U_change_data)), ylims=(-15.0, 15.0), legend=false, color="#d46262ff")
 
-p_changes = plot(UB_final_direction_plot, UB_init_direction_plot, UB_change_plot, U_final_direction_plot, U_init_direction_plot, U_change_plot, layout=(2, 3), size=(1000, 1000))
+# p_changes = plot(UB_final_direction_plot, UB_init_direction_plot, UB_change_plot, U_final_direction_plot, U_init_direction_plot, U_change_plot, layout=(2, 3), size=(1000, 1000))
 
-plot(p_summary, p_changes, layout=(1, 2), size=(2000, 1000), grid=false)
+# plot(p_summary, p_changes, layout=(1, 2), size=(2000, 1000), grid=false)
 
-grouped_bar_UB = groupedbar(memory_indexes[1:9], reverse(transpose(reduce(hcat, reverse(UB_change_data))), dims=2), bar_position = :dodge, ylims=(-150.0, 150.0), color=["#ff0000ff" "#666666ff" ], grid=false, legend=false)
-grouped_bar_U = groupedbar(memory_indexes[1:9], reverse(transpose(reduce(hcat, reverse(U_change_data))), dims=2), bar_position = :dodge, color=["#ff0000ff" "#666666ff"], ylims=(-10, 10), grid=false, legend=false)
+# grouped_bar_UB = groupedbar(memory_indexes[1:9], reverse(transpose(reduce(hcat, reverse(UB_change_data))), dims=2), bar_position = :dodge, ylims=(-150.0, 150.0), color=["#ff0000ff" "#666666ff" ], grid=false, legend=false)
+# grouped_bar_U = groupedbar(memory_indexes[1:9], reverse(transpose(reduce(hcat, reverse(U_change_data))), dims=2), bar_position = :dodge, color=["#ff0000ff" "#666666ff"], ylims=(-10, 10), grid=false, legend=false)
 
-plot(grouped_bar_UB, grouped_bar_U, layout=(2, 1), size=(1000, 2000))
+# plot(grouped_bar_UB, grouped_bar_U, layout=(2, 1), size=(1000, 2000))
 
-p_summary
+# p_summary

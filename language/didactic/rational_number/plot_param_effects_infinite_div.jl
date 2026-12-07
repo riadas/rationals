@@ -2,7 +2,7 @@ model_file_name = "plot_stage1_v4.jl"
 include(model_file_name)
 curr_test_name = "good_curriculum"
 
-function check_phase_order(phase_list, first_phase_prefixes, second_phase_prefixes, missing_index)
+function check_phase_order(phase_list)
     phase_list_str = join(unique(phase_list))
     if occursin("matter", phase_list_str) || occursin("number", phase_list_str)
         0.0
@@ -13,7 +13,7 @@ end
 
 # number_modifiers = collect(0.0:0.02:1.0)
 number_modifiers = [0.0]
-matter_modifiers = collect(0.0:0.02:1.0)
+matter_modifiers = collect(0.0:0.01:0.25) # collect(0.0:0.02:1.0)
 
 arrs = []
 results = []
@@ -37,11 +37,11 @@ for number_modifier_index in 1:length(number_modifiers)
         max_lots, 
         max_lot_plot, 
         accuracy_over_time_plot, 
-        average_accuracy_over_time_plot) = run_test(curr_test_name, "", infinite_scale=Dict(["default" => 50.0, "param_effects_mod" => Dict("matter" => modifier, "number" => number_modifier)]))
+        average_accuracy_over_time_plot) = run_test(curr_test_name, "", infinite_scale=Dict(["default" => 40.0, "param_effects_mod" => Dict("matter" => modifier, "number" => number_modifier)]))
 
         # utility order check
-        utility_correct_order = check_phase_order(maxs, ["splitting", "ungrounded"], ["understanding", "infinite"], length(max_lots) + 1)
-        MAP_correct_order = check_phase_order(max_lots, ["splitting", "ungrounded"], ["understanding", "infinite"], length(max_lots) + 1)
+        utility_correct_order = check_phase_order(maxs)
+        MAP_correct_order = check_phase_order(max_lots)
 
         push!(utility_results, utility_correct_order)
         push!(MAP_results, MAP_correct_order)

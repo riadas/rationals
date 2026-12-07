@@ -130,7 +130,7 @@ function distance_between_specs(spec1, spec2, relate_factor, spec2_taught=1.0; p
 
     # --- INFINITE DIVISIBILITY: CO-CONSTRUCTION ---
     missing_structure_param = 10
-    double_structure_param = 0.2
+    double_structure_param = 0.1
 
     # easier to grasp infinite divisibility of space after symbolic-physical analogy discovered
     if spec1["infinite_divisibility_space"] != "RN" && spec2["infinite_divisibility_space"] == "RN"
@@ -281,14 +281,15 @@ end
 
 # # BASE ACCURACY COMPUTATION
 # good curriculum
-inf_scale_factor = 3.0
+scale_factor = 1.75
+inf_scale_factor = 2.5
 analogy_arith_scale_factor = 1.0
 good_task_dict = Dict([
-    "halve_task" => (halve_task, 15),
-    "double_task" => (double_task, 15),
-    "split_task" => (split_task, 14.33),
-    "combine_task" => (combine_task, 14.33),
-    "divide_task" => (divide_task, 14.33),
+    "halve_task" => (halve_task, 15 * scale_factor),
+    "double_task" => (double_task, 15 * scale_factor),
+    "split_task" => (split_task, 14.33 * scale_factor),
+    "combine_task" => (combine_task, 14.33 * scale_factor),
+    "divide_task" => (divide_task, 14.33 * scale_factor),
     "is_a_number_task" => (is_a_number_task, 18.0 * analogy_arith_scale_factor), # 15 vs. 0 MODIFY
     "arithmetic_task" => (arithmetic_task, 6.0 * analogy_arith_scale_factor), # MODIFY
     "subtraction_task" => (subtraction_task, 6.0 * analogy_arith_scale_factor),
@@ -331,18 +332,19 @@ difficulty_coeff = 0.0 # 0.0
 redefine_params = (@isdefined redefine_params) ? redefine_params : true
 if redefine_params 
     # time step params
-    time_step_unit = 0.03
+    time_step_unit = 0.05 # 0.04
     num_time_steps = 1000 # 6000 # 5500 # 3000
 
     # utility function params 
     gamma_c = 2.0
     cost_c = 4.0 # 0.1
-    utility_base = 25.0 # 10000.0
+    utility_base = 15.0 # 10000.0
+    inf_cost = 40.0
     # gamma_c*t*accuracies[language_index] - cost_c *(memory_costs[language_index] + computational_costs[language_index] - 0.50)
 
     # transition probability params
     transition_prob_identity_rate = 0.03
-    transition_prob_base = 8.0 # 100.0 2
+    transition_prob_base = 10.0 # 100.0 2
 
     # forgetting params (under forgetting model variant 1)
     pre_relate_mistake_prob_max = 0.4
@@ -351,7 +353,7 @@ if redefine_params
     post_relate_mistake_prob_min = 0.01
 
     # relate factor
-    global relate_factor_coefficient = 0.6 * (1 - difficulty_coeff)
+    global relate_factor_coefficient = 0.5 * (1 - difficulty_coeff)
     # relate_factor_coefficient = 0.85 * (1 - difficulty_coeff)
     # relate_factor_coefficient = 0.4 * sqrt(utility_base / transition_prob_base)
 end
@@ -439,7 +441,7 @@ function compute_base_accuracies_and_computation_costs()
     base_computation_costs = Dict()
     for language_name in language_names_pretty 
         base_accuracies[language_name] = Dict()
-        # base_computation_costs[language_name] = Dict()
+        base_computation_costs[language_name] = Dict()
         for task_name in keys(good_task_dict)
             atom_task_dict = Dict()
             atom_task_dict[task_name] = (good_task_dict[task_name][1], 1)
@@ -449,7 +451,7 @@ function compute_base_accuracies_and_computation_costs()
             ## for non-variant languages: compute from scratch
             if !occursin("VARIANT", language_name)
                 accuracy = compute_task_accuracy_base(language_name, atom_task_dict)
-                # computation_cost = compute_task_computation_cost_base(language_name, atom_task_dict)
+                computation_cost = compute_task_computation_cost_base(language_name, atom_task_dict)
 
                 if task_name in keys(corresponding_op_and_task)
                     corresponding_op = corresponding_op_and_task[task_name]
@@ -465,7 +467,7 @@ function compute_base_accuracies_and_computation_costs()
                 if !(task_name in keys(corresponding_op_and_task))
                     base_language_name = join(split(language_name, "_")[3:end], "_")
                     accuracy = base_accuracies[base_language_name][task_name]
-                    # computation_cost = base_computation_costs[base_language_name][task_name]
+                    computation_cost = base_computation_costs[base_language_name][task_name]
 
                 else # if the task is operation-based, check if it's been previously stored -- if not (i.e. NN option), compute and store it
                     variant_num = parse(Int, split(language_name, "_")[2])
@@ -494,7 +496,7 @@ function compute_base_accuracies_and_computation_costs()
 
                 end
             end
-            # base_computation_costs[language_name][task_name] = computation_cost
+            base_computation_costs[language_name][task_name] = computation_cost
             base_accuracies[language_name][task_name] = accuracy
 
         end
@@ -587,11 +589,11 @@ relate_task_proportion = 0.0
 relate_factors = []
 all_distributions = []
 
-function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, param_effects_distance_mod = 1.0, forget=false, intervention="", infinite_scale=50.0, ret_all_dists=false, baseline_variant=false, difficulty_coeff=0.0)
+function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, param_effects_distance_mod = 1.0, forget=false, intervention="", infinite_scale=inf_cost, ret_all_dists=false, baseline_variant=false, difficulty_coeff=0.0)
     global test_name = test_name_
     params_dict["test_name"] = test_name
 
-    # global relate_factor_coefficient = 0.75 * (1 - difficulty_coeff)
+    global relate_factor_coefficient = 0.5 * (1 - difficulty_coeff)
 
     task_dict = test_name_to_task_dict[test_name]
     params_dict["curriculum"] = Dict(map(k -> k => task_dict[k][2], collect(keys(task_dict))))
@@ -635,17 +637,19 @@ function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, p
 
     plot(accuracy_plot, memory_cost_plot, computation_cost_plot, layout=(3, 1), size=(600, 525 * 3))
 
-    if !baseline_variant 
-        memory_costs[8] = memory_costs[8] * (1 + difficulty_coeff)
-        computational_costs[8] = computational_costs[8] * (1 + difficulty_coeff)
-    else
-        for i in 1:length(language_names_pretty)
-            if i > 3 && !occursin("no_arith", language_names_pretty[i])
-                memory_costs[i] = memory_costs[i] * (1 + difficulty_coeff)
-                computational_costs[i] = computational_costs[i] * (1 + difficulty_coeff)
-            end
-        end
-    end
+    # if !baseline_variant 
+    #     memory_costs[8] = memory_costs[8] * (1 + difficulty_coeff)
+    #     computational_costs[8] = computational_costs[8] * (1 + difficulty_coeff)
+    # else
+    #     for i in 1:length(language_names_pretty)
+    #         if i > 3 && !occursin("no_arith", language_names_pretty[i])
+    #             memory_costs[i] = memory_costs[i] * (1 + difficulty_coeff)
+    #             computational_costs[i] = computational_costs[i] * (1 + difficulty_coeff)
+    #         end
+    #     end
+    # end
+    memory_costs = memory_costs .* (1 + difficulty_coeff)
+    computational_costs = computational_costs .* (1 + difficulty_coeff)
 
     # UTILITY PLOTS
     max_indexes, maxs, max_utility_plot, line_plot, yvals_dict = plot_utility_evolution(plot_colors, true)
@@ -866,4 +870,3 @@ end
 # save_fig_with_params(p, "$(test_name)_plot.png")
 
 # plot(dist_plot, max_lot_plot, layout=(2, 1))
-
