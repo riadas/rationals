@@ -86,5 +86,5 @@ function RN_subtract(x::RN, y::RN)
     NullNumber
 end
 function RN_compare(x::RN, y::RN)
-    NullNumber
+    nn_intrusion_compare1(arg1, arg2, operator)
 end

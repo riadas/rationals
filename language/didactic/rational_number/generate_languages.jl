@@ -381,8 +381,8 @@ function generate_selected_languages(intrusions=["compare_op", "add_op", "subtra
 
     options = ["UN", NN_options..., "RN"]
     option_combos = [Iterators.product(options, options, options)...]
-    filter!(c -> !(c in [("UN", "UN", "UN"), ("RN", "RN", "RN")]), option_combos)
-    # filter!(c -> !(c in [Iterators.product(["UN", "RN"], ["UN", "RN"], ["UN", "RN"])...]), option_combos)
+    # filter!(c -> !(c in [("UN", "UN", "UN"), ("RN", "RN", "RN")]), option_combos)
+    filter!(c -> !(c in [Iterators.product(["UN", "RN"], ["UN", "RN"], ["UN", "RN"])...]), option_combos)
 
     new_language_names = []
     for language_name in base_language_names_to_modify

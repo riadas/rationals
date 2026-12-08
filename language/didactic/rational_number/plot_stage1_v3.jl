@@ -518,7 +518,7 @@ function compute_base_accuracies_and_computation_costs()
 
     options = ["UN", "NN", "RN"]
     option_combos = [Iterators.product(options, options, options)...]
-    filter!(c -> !(c in [("UN", "UN", "UN"), ("RN", "RN", "RN")]), option_combos)
+    filter!(c -> !(c in [Iterators.product(["UN", "RN"], ["UN", "RN"], ["UN", "RN"])...]), option_combos)
 
 
     corresponding_op_and_task = Dict([

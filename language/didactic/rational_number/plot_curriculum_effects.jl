@@ -16,11 +16,15 @@ num_infinite_div_number_tasks = test_name_to_task_dict[curr_test_name]["get_to_z
 num_infinite_div_matter_tasks = test_name_to_task_dict[curr_test_name]["get_to_zero_weight_task"][2]
 
 difficulty_coeff_to_all_data = Dict()
-# difficulty_coeffs = collect(0.0:0.1:1.0)
-# difficulty_coeffs = filter(x -> !(x in [0.0, 0.4]), collect(0.0:0.1:1.0))
+# difficulty_coeffs = [-0.5]
+# difficulty_coeffs = collect(-0.5:0.1:0.0)
+difficulty_coeffs = collect(0.1:0.1:0.5)
+# difficulty_coeffs = filter(x -> !(x in [0.0]), collect(0.0:0.1:1.0))
 # difficulty_coeffs = [0.1, 0.2, 0.3]
 # difficulty_coeffs = [0.5, 0.6, 0.7]
-difficulty_coeffs = [0.8, 0.9, 1.0]
+# difficulty_coeffs = [0.8, 0.9, 1.0]
+optimal_curricula = []
+all_dist_argmaxs = []
 for d in difficulty_coeffs 
     @show d
     global difficulty_coeff = d
@@ -28,6 +32,7 @@ for d in difficulty_coeffs
     full_knower_arrival_times_utility = []
     full_knower_arrival_times = []
     all_data = []
+    all_dist_argmaxs_for_d = []
 
     for percentage in physical_percentages 
         @show percentage
@@ -49,7 +54,7 @@ for d in difficulty_coeffs
         # test_name_to_task_dict[curr_test_name]["get_to_zero_rationals_task"] = (get_to_zero_rationals_task, 0)
         # test_name_to_task_dict[curr_test_name]["get_to_zero_weight_task"] = (get_to_zero_weight_task, 0)
 
-        line_plot, maxs, max_utility_plot, _, _, _, _, _ = run_test(curr_test_name, "", param_effects_memory_mod=0.0, param_effects_distance_mod=1.0, infinite_scale=Dict(["default" => inf_cost, "param_effects_mod" => Dict("matter" => 0.0, "number" => 0.0)]), forget=false, baseline_variant=true, difficulty_coeff=d)
+        line_plot, maxs, max_utility_plot, _, _, _, _, _, _, all_distributions_utility = run_test(curr_test_name, "", param_effects_memory_mod=0.0, param_effects_distance_mod=1.0, infinite_scale=Dict(["default" => inf_cost, "param_effects_mod" => Dict("matter" => 0.0, "number" => 0.0)]), forget=false, baseline_variant=true, ret_all_dists=true, difficulty_coeff=d)
 
         final_stage_arrival_times_utility = findall(x -> occursin("rational arithmetic understanding", x) || occursin("infinite", x) && !occursin("arith", x), maxs) # max_lots
         if final_stage_arrival_times_utility == []
@@ -58,7 +63,7 @@ for d in difficulty_coeffs
             arrival_time_utility = minimum(final_stage_arrival_times_utility)
         end
 
-        _, _, _, dist_plot, max_lots, max_lot_plot, accuracy_over_time_plot, average_accuracy_over_time_plot = run_test(curr_test_name, "", param_effects_memory_mod=0.0, infinite_scale=Dict(["default" => inf_cost, "param_effects_mod" => Dict("matter" => 0.0, "number" => 0.0)]), param_effects_distance_mod=1.0, forget=false, baseline_variant=false, difficulty_coeff=d)
+        _, _, _, dist_plot, max_lots, max_lot_plot, accuracy_over_time_plot, average_accuracy_over_time_plot, all_distributions, _ = run_test(curr_test_name, "", param_effects_memory_mod=0.0, infinite_scale=Dict(["default" => inf_cost, "param_effects_mod" => Dict("matter" => 0.0, "number" => 0.0)]), param_effects_distance_mod=1.0, forget=false, baseline_variant=false, ret_all_dists=true, difficulty_coeff=d)
 
         final_stage_arrival_times = findall(x -> occursin("rational arithmetic understanding", x) || occursin("infinite", x) && !occursin("arith", x), max_lots) # max_lots
         if final_stage_arrival_times == []
@@ -77,7 +82,15 @@ for d in difficulty_coeffs
         push!(full_knower_arrival_times, arrival_time)
         push!(full_knower_arrival_times_utility, arrival_time_utility)
         # push!(all_data, (line_plot, maxs, max_utility_plot, dist_plot, max_lots, max_lot_plot, accuracy_over_time_plot, average_accuracy_over_time_plot))
-        push!(all_data, (nothing, maxs, max_utility_plot, nothing, max_lots, max_lot_plot, nothing, nothing))
+        push!(all_data, (nothing, maxs, nothing, nothing, max_lots, max_lot_plot, nothing, nothing))
+
+        s = 0.0
+        s_utility = 0.0
+        for x in [5, 6, 7, 9, 10, 11, 12, 13] 
+            s += all_distributions[end][x]  # s += result[end][1][end - 1][end][x] 
+            s_utility += all_distributions_utility[end][x]
+        end
+        push!(all_dist_argmaxs_for_d, (s, s_utility))
 
         open("temp_right.txt", "w+") do f 
             write(f, join(full_knower_arrival_times, "\n"))
@@ -86,29 +99,47 @@ for d in difficulty_coeffs
         println("UTILITY MAXS")
         println(join(unique(maxs), "\n"))
     end
+    push!(all_dist_argmaxs, (argmax(map(x -> x[1], all_dist_argmaxs_for_d)), argmax(map(x -> x[2], all_dist_argmaxs_for_d)), all_dist_argmaxs_for_d))
 
     i = findall(x -> x == minimum(full_knower_arrival_times), full_knower_arrival_times)[1]
     println(physical_percentages[i])
+
+    push!(optimal_curricula, (physical_percentages[i], full_knower_arrival_times))
 
     # plot(map(x -> x[2], curr_plots)..., layout=(length(curr_plots), 1), title="", xlabel="", ylabel="", ticks=false, size=(4000, 4000))
 
     # plot(curr_plots[1][1], curr_plots[1][2], layout=(2, 1))
 
-    plot(map(x -> x[6], all_data)..., layout=(length(all_data), 1), title="", xlabel="", ylabel="", ticks=false, size=(4000, 4000))
+    # plot(map(x -> x[6], all_data)..., layout=(length(all_data), 1), title="", xlabel="", ylabel="", ticks=false, size=(4000, 4000))
 
     difficulty_coeff_to_all_data[d] = all_data
 end
 
 global difficulty_coeff = 0.0
 
-all_data = difficulty_coeff_to_all_data[difficulty_coeffs[1]]
-plot(map(x -> x[3], all_data)..., layout=(length(all_data), 1), title="", xlabel="", ylabel="", ticks=false, size=(4000, 4000))
+old_difficulty_coeff_to_all_data = deepcopy(difficulty_coeff_to_all_data)
+
+all_data = difficulty_coeff_to_all_data[0.5]
+plot(map(x -> x[6], all_data)..., layout=(length(all_data), 1), title="", xlabel="", ylabel="", ticks=false, size=(4000, 4000))
+
+# for d in difficulty_coeffs 
+#     data = difficulty_coeff_to_all_data[d]
+#     data = map(x -> (nothing, x[2], nothing, nothing, x[5], nothing, nothing, nothing), data)
+#     k = replace("$(d)", "." => "")
+#     JLD.save("difficulty_coeff_to_all_data$(k).jld", "data$(k)", data)
+# end
+
+# # reconstruct difficulty_coeff_to_all_data
+# for d in collect(0.0:0.1:1)
+#     k = replace("$(d)", "." => "")
+#     difficulty_coeff_to_all_data[d] = JLD.load("difficulty_coeff_to_all_data$(k).jld")["data$(k)"]
+# end
 
 # # plot arrival times 
 # UB_data = []
 # U_data = []
 
-# for d in difficulty_coeffs 
+# for d in difficulty_coeffs[1:11] # filter(x -> !(x in [0.0, 0.4]), collect(0.0:0.1:1)) # difficulty_coeffs 
 #     all_data = difficulty_coeff_to_all_data[d]
 
 #     UB_full_knower_arrival_times = [] 
@@ -139,8 +170,9 @@ plot(map(x -> x[3], all_data)..., layout=(length(all_data), 1), title="", xlabel
 
 # # plot(all_data[1][4], legend=false)
 
-# colors = reverse(collect(palette(:acton25)[1:2:21]))
-# labels = map(x -> """$(x)$(x != 0 ? "0" : "")th percentile""", collect(10:-1:0))
+# # colors = reverse(collect(palette(:acton25)[1:1:(2 * length(difficulty_coeffs) - 1)]))
+# colors = reverse(collect(palette(:acton25)[1:1:(1 * length(difficulty_coeffs) )]))
+# labels = map(x -> """$(x)$(x != 0 ? "0" : "")th percentile""", collect(10:-1:-5))
 
 # p = nothing
 # for i in 1:length(UB_data) 

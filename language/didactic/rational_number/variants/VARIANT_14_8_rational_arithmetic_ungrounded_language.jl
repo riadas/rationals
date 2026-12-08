@@ -365,7 +365,11 @@ function nn_intrusion_compare6(arg1::RationalNumber, arg2::RationalNumber, opera
 end
 
 function compare(arg1::RationalNumber, arg2::RationalNumber, operator::Symbol)
-    nn_intrusion_compare6(arg1, arg2, operator) 
+    cm = common_multiple(arg1.denominator, arg2.denominator)
+scaled_arg1 = scale(arg1, cast_NN(cm / arg1.denominator))
+scaled_arg2 = scale(arg2, cast_NN(cm / arg2.denominator))
+compare(arg1.numerator, arg2.numerator, operator)
+ 
 end
 
 function multiply(arg1::RationalNumber, arg2::RationalNumber)

@@ -88,8 +88,6 @@ end
 function evaluate_task(task::GetToZeroTask, coarseness)
     if coarseness == infinite
         true
-    elseif coarseness == fine
-        0.5
     else
         false
     end
@@ -157,6 +155,18 @@ subtraction_tasks = [
     (subtraction_task3, 0.25)
 ]
 
+function evaluate_task(tasks::AbstractArray)
+    total_score = 0
+    total_weight = 0
+    for task_tuple in tasks 
+        task, weight = task_tuple 
+        s = evaluate_task(task)
+        total_score += s * weight
+        total_weight += weight
+    end
+    total_score / total_weight
+end
+
 get_to_zero_space_task = GetToZeroSpace(nothing, true)
 get_to_zero_rationals_task = GetToZeroRationals(nothing, true)
 get_to_zero_weight_task = GetToZeroMatter(nothing, true)
@@ -202,18 +212,6 @@ function format(op)
     else
         op
     end
-end
-
-function evaluate_task(tasks::AbstractArray)
-    total_score = 0
-    total_weight = 0
-    for task_tuple in tasks 
-        task, weight = task_tuple 
-        s = evaluate(task)
-        total_score += s * weight
-        total_weight += weight
-    end
-    total_score / total_weight
 end
 
 function compute_score(lang_name, dataset, dir_prefix="")

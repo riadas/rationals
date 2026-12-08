@@ -365,7 +365,7 @@ function nn_intrusion_compare6(arg1::RationalNumber, arg2::RationalNumber, opera
 end
 
 function compare(arg1::RationalNumber, arg2::RationalNumber, operator::Symbol)
-    NullNumber 
+    nn_intrusion_compare1(arg1, arg2, operator) 
 end
 
 function multiply(arg1::RationalNumber, arg2::RationalNumber)

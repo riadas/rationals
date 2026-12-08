@@ -99,7 +99,7 @@ function compute_computation_cost_efficient(lang_name, task_dict, base_computati
     end
 end
 
-# # TEMPORARILY REMOVE VARIANTS
+# TEMPORARILY REMOVE VARIANTS
 # language_names = language_names[1:20]
 # language_names_pretty = language_names_pretty[1:20]
 
@@ -117,6 +117,7 @@ function distance_between_specs(spec1, spec2, relate_factor, spec2_taught=1.0; p
         if spec1[k] != spec2[k] && !(k in ["weight", "density"]) #&& !occursin("_op", k)
             dist += 1.0
         end
+
     end
 
     if spec1["relate"] != "RN" && spec2["relate"] == "RN"
@@ -281,8 +282,8 @@ end
 
 # # BASE ACCURACY COMPUTATION
 # good curriculum
-scale_factor = 1.75
-inf_scale_factor = 2.5
+scale_factor = 1.8
+inf_scale_factor = 1.25 # 1.25 original; testing 1 (2.5 creates reverse, i.e. infinity before arithmetic)
 analogy_arith_scale_factor = 1.0
 good_task_dict = Dict([
     "halve_task" => (halve_task, 15 * scale_factor),
@@ -291,8 +292,8 @@ good_task_dict = Dict([
     "combine_task" => (combine_task, 14.33 * scale_factor),
     "divide_task" => (divide_task, 14.33 * scale_factor),
     "is_a_number_task" => (is_a_number_task, 18.0 * analogy_arith_scale_factor), # 15 vs. 0 MODIFY
-    "arithmetic_task" => (arithmetic_task, 6.0 * analogy_arith_scale_factor), # MODIFY
-    "subtraction_task" => (subtraction_task, 6.0 * analogy_arith_scale_factor),
+    "arithmetic_task" => (addition_tasks, 6.0 * analogy_arith_scale_factor), # MODIFY
+    "subtraction_task" => (subtraction_tasks, 6.0 * analogy_arith_scale_factor),
     "compare_task" => (compare_task, 4.0 * analogy_arith_scale_factor),
     "compare_task_bad" => (compare_task_bad, 2.0 * analogy_arith_scale_factor),
     "get_to_zero_space_task" => (get_to_zero_space_task, 2.0 * inf_scale_factor),
@@ -344,7 +345,7 @@ if redefine_params
 
     # transition probability params
     transition_prob_identity_rate = 0.03
-    transition_prob_base = 10.0 # 100.0 2
+    transition_prob_base = 15.0 # 100.0 2
 
     # forgetting params (under forgetting model variant 1)
     pre_relate_mistake_prob_max = 0.4
@@ -420,7 +421,7 @@ function compute_base_accuracies_and_computation_costs()
 
     options = ["UN", NN_options..., "RN"]
     option_combos = [Iterators.product(options, options, options)...]
-    filter!(c -> !(c in [("UN", "UN", "UN"), ("RN", "RN", "RN")]), option_combos)
+    filter!(c -> !(c in [Iterators.product(["UN", "RN"], ["UN", "RN"], ["UN", "RN"])...]), option_combos)
 
     saved_op_vals = Dict()
     for op_name in ["compare_op", "add_op", "subtract_op"]

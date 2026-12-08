@@ -64,6 +64,10 @@ function RN_subtract(x::RN, y::RN)
     NullNumber
 end
 function RN_compare(x::RN, y::RN)
-    nn_intrusion_compare6(arg1, arg2, operator)
+    cm = common_multiple(arg1.denominator, arg2.denominator)
+    scaled_arg1 = scale(arg1, cast_NN(cm / arg1.denominator))
+    scaled_arg2 = scale(arg2, cast_NN(cm / arg2.denominator))
+    compare(arg1.numerator, arg2.numerator, operator)
+    
 end
 @generalize (RN_op, RN) (NN_op, NN)
