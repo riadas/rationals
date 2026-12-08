@@ -16,11 +16,16 @@ num_infinite_div_number_tasks = test_name_to_task_dict[curr_test_name]["get_to_z
 num_infinite_div_matter_tasks = test_name_to_task_dict[curr_test_name]["get_to_zero_weight_task"][2]
 
 difficulty_coeff_to_all_data = Dict()
-# difficulty_coeffs = collect(0.0:0.1:1.0)
+# difficulty_coeffs = [-0.5]
+difficulty_coeffs = collect(-0.5:0.1:0.0)
+# difficulty_coeffs = collect(0.0:0.1:0.5)
+# difficulty_coeffs = collect(0.6:0.1:1.0)
 # difficulty_coeffs = filter(x -> !(x in [0.0, 0.4]), collect(0.0:0.1:1.0))
 # difficulty_coeffs = [0.1, 0.2, 0.3]
 # difficulty_coeffs = [0.5, 0.6, 0.7]
-difficulty_coeffs = [0.8, 0.9, 1.0]
+# difficulty_coeffs = [0.8, 0.9, 1.0]
+optimal_curricula = []
+arrival_times = []
 for d in difficulty_coeffs 
     @show d
     global difficulty_coeff = d
@@ -79,6 +84,8 @@ for d in difficulty_coeffs
         # push!(all_data, (line_plot, maxs, max_utility_plot, dist_plot, max_lots, max_lot_plot, accuracy_over_time_plot, average_accuracy_over_time_plot))
         push!(all_data, (nothing, maxs, max_utility_plot, nothing, max_lots, max_lot_plot, nothing, nothing))
 
+        push!(arrival_times, (arrival_time, arrival_time_utility))
+
         open("temp_right.txt", "w+") do f 
             write(f, join(full_knower_arrival_times, "\n"))
         end
@@ -90,6 +97,8 @@ for d in difficulty_coeffs
     i = findall(x -> x == minimum(full_knower_arrival_times), full_knower_arrival_times)[1]
     println(physical_percentages[i])
 
+    push!(optimal_curricula, physical_percentages[i])
+
     # plot(map(x -> x[2], curr_plots)..., layout=(length(curr_plots), 1), title="", xlabel="", ylabel="", ticks=false, size=(4000, 4000))
 
     # plot(curr_plots[1][1], curr_plots[1][2], layout=(2, 1))
@@ -99,10 +108,17 @@ for d in difficulty_coeffs
     difficulty_coeff_to_all_data[d] = all_data
 end
 
-global difficulty_coeff = 0.0
+old_difficulty_coeff_to_all_data = deepcopy(difficulty_coeff_to_all_data)
 
 all_data = difficulty_coeff_to_all_data[difficulty_coeffs[1]]
-plot(map(x -> x[3], all_data)..., layout=(length(all_data), 1), title="", xlabel="", ylabel="", ticks=false, size=(4000, 4000))
+plot(map(x -> x[6], all_data)..., layout=(length(all_data), 1), title="", xlabel="", ylabel="", ticks=false, size=(4000, 4000))
+
+# for d in collect(0:0.1:1.0) 
+#     data = difficulty_coeff_to_all_data[d]
+#     data = map(x -> (nothing, x[2], nothing, nothing, x[5], nothing, nothing, nothing), data)
+#     k = replace("$(d)", "." => "")
+#     JLD.save("difficulty_coeff_to_all_data$(k).jld", "data$(k)", data)
+# end
 
 # # plot arrival times 
 # UB_data = []
