@@ -17,14 +17,16 @@ num_infinite_div_matter_tasks = test_name_to_task_dict[curr_test_name]["get_to_z
 
 difficulty_coeff_to_all_data = Dict()
 # difficulty_coeffs = [-0.5]
-# difficulty_coeffs = collect(-0.5:0.1:0.0)
-difficulty_coeffs = collect(0.1:0.1:0.5)
-# difficulty_coeffs = filter(x -> !(x in [0.0]), collect(0.0:0.1:1.0))
+difficulty_coeffs = collect(-0.5:0.1:0.0)
+# difficulty_coeffs = collect(0.0:0.1:0.5)
+# difficulty_coeffs = collect(0.6:0.1:1.0)
+# difficulty_coeffs = filter(x -> !(x in [0.0, 0.4]), collect(0.0:0.1:1.0))
 # difficulty_coeffs = [0.1, 0.2, 0.3]
 # difficulty_coeffs = [0.5, 0.6, 0.7]
 # difficulty_coeffs = [0.8, 0.9, 1.0]
 optimal_curricula = []
 all_dist_argmaxs = []
+arrival_times = []
 for d in difficulty_coeffs 
     @show d
     global difficulty_coeff = d
@@ -92,6 +94,8 @@ for d in difficulty_coeffs
         end
         push!(all_dist_argmaxs_for_d, (s, s_utility))
 
+        push!(arrival_times, (arrival_time, arrival_time_utility))
+
         open("temp_right.txt", "w+") do f 
             write(f, join(full_knower_arrival_times, "\n"))
         end
@@ -114,8 +118,6 @@ for d in difficulty_coeffs
 
     difficulty_coeff_to_all_data[d] = all_data
 end
-
-global difficulty_coeff = 0.0
 
 old_difficulty_coeff_to_all_data = deepcopy(difficulty_coeff_to_all_data)
 

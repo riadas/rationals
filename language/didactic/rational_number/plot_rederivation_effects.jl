@@ -103,7 +103,7 @@ end
 #                               (all_data3, arith_knower_arrival_time3), 
 #                               (all_data5, arith_knower_arrival_time5)])
 
-# physical_percentages = collect(0.0:0.01:1.0)
+# # physical_percentages = collect(0.0:0.01:1.0)
 
 argmaxs = []
 utility_arith_knower_arrivals = []
@@ -126,6 +126,24 @@ end
 #     result = plot_sym_phys_ratio(percentage)
 #     push!(all_results, result)
 # end
+argmaxs = []
+all_results = []
+arith_knower_arrival_times = []
+arith_knower_arrival_times_utility = []
+for difficulty_coeff in [-0.5] # collect(0.0:0.1:1.0)
+    # all_results = []
+    for percentage in physical_percentages
+        result = plot_sym_phys_ratio(percentage, difficulty_coeff)
+        s = 0.0
+        for x in [5, 6, 7, 9, 10, 11, 12, 13] 
+            s += result[end][1][end - 1][end][x]  # s += result[end][1][end - 1][end][x] 
+        end
+        push!(all_results, s)
+        push!(arith_knower_arrival_times, result[2])
+        push!(arith_knower_arrival_times_utility, result[3])
+    end
+    push!(argmaxs, argmax(all_results))
+end
 
 # # COMMENTING ABOVE TEMPORARILY
 
