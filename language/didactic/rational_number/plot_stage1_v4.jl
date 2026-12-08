@@ -129,6 +129,13 @@ function distance_between_specs(spec1, spec2, relate_factor, spec2_taught=1.0; p
         end
     end
 
+    # handle R->NR forgetting transition
+    if spec1["relate"] == "RN" && spec2["relate"] != "RN"
+        if dist != 1.0 
+            dist += 10
+        end
+    end
+
     # --- INFINITE DIVISIBILITY: CO-CONSTRUCTION ---
     missing_structure_param = 10
     double_structure_param = 0.1
