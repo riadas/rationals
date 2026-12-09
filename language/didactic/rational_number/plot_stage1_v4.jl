@@ -1,5 +1,5 @@
 include("../../macro_compression/utils.jl")
-# include("../../macro_compression/compiler_variant.jl")
+include("../../macro_compression/compiler_variant.jl")
 
 using LinearAlgebra
 using AppleAccelerate
@@ -123,7 +123,7 @@ function distance_between_specs(spec1, spec2, relate_factor, spec2_taught=1.0; p
 
     if spec1["relate"] != "RN" && spec2["relate"] == "RN"
         if foldl(&, map(x -> spec1[x] == "RN", ["halve1", "halve2", "halve3", "double", "divide1", "divide2", "divide3", "multiply"]), init=true) && (dist == 1.0)
-            dist += 100 - 99 * relate_factor
+            dist += 200 - 199 * relate_factor
             relate_factor_used = true
         else
             dist = dist * 10 * param_effects_distance_mod

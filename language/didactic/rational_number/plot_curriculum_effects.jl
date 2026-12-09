@@ -121,13 +121,16 @@ end
 
 old_difficulty_coeff_to_all_data = deepcopy(difficulty_coeff_to_all_data)
 
+labels = map(x -> """$(x)$(x != 0 ? "0" : "")th percentile""", collect(10:-1:0))
 full_plots = []
 for i in 1:length(difficulty_coeffs) 
     all_data = difficulty_coeff_to_all_data[difficulty_coeffs[i]]
-    full_plot = plot(map(x -> x[6], all_data)..., layout=(length(all_data), 1), title="", xlabel="", ylabel="", ticks=false, size=(4000, 4000))
+    full_plot = plot(plot(map(x -> x[6], all_data)..., layout=(length(all_data), 1), title="", xlabel="", ylabel="", ticks=false, size=(4000, 4000)))
     push!(full_plots, full_plot)
 end
 
+p_ = plot(full_plots[1], full_plots[6], full_plots[end], layout=(1, 3), size=(12000, 12000))
+savefig(p_, "curriculum_effects.png")
 # for d in difficulty_coeffs 
 #     data = difficulty_coeff_to_all_data[d]
 #     data = map(x -> (nothing, x[2], nothing, nothing, x[5], nothing, nothing, nothing), data)
