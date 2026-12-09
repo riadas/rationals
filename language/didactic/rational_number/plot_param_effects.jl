@@ -14,7 +14,7 @@ function check_phase_order(phase_list, first_phase_prefixes, second_phase_prefix
     indices[1] < indices[2] ? 1.0 : 0.0
 end
 
-distance_modifiers = [1.0]
+# distance_modifiers = [1.0]
 # for i in 1:9
 #     m = (distance_modifiers[end] + 0.124) / 2
 #     push!(distance_modifiers, m) 
@@ -23,7 +23,7 @@ distance_modifiers = [1.0]
 arrs = []
 results = []
 # distance_modifiers = map(x -> (0.8)^x, collect(0:10))
-# distance_modifiers = [1.0] # [1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0.01]
+distance_modifiers = [1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1]
 for distance_modifier_index in 1:length(distance_modifiers)
     @show distance_modifier_index 
     distance_modifier = distance_modifiers[distance_modifier_index]
@@ -32,7 +32,7 @@ for distance_modifier_index in 1:length(distance_modifiers)
     utility_results = []
     MAP_results = []
 
-    modifiers = collect(-1.0:0.5:3.0) # collect(-1.0:0.1:3.0) # collect(-0.59:0.01:0.59) # collect(-1.18:0.02:1.18)
+    modifiers = collect(-1.0:0.5:2.0) # collect(-1.0:0.1:3.0) # collect(-0.59:0.01:0.59) # collect(-1.18:0.02:1.18)
     for modifier_index in 1:length(modifiers)
         @show modifier_index 
         modifier = modifiers[modifier_index]
@@ -72,6 +72,6 @@ end
 utility_plot = results[1][2]
 plots = [utility_plot, map(r -> r[end], results)...]
 
-plot(plots..., layout=(length(plots), 1), size=(1000, 120 * length(plots)), xlabel="", bar_width=1)
+# plot(plots..., layout=(length(plots), 1), size=(1000, 120 * length(plots)), xlabel="", bar_width=1)
 
-plot(map(p -> bar(p, bar_width=1, linecolor=:match), plots)..., layout=(length(plots), 1), size=(500, 50 * length(plots)), xlabel="", xticks=false, yticks=false)
+# plot(map(p -> bar(p, bar_width=1, linecolor=:match), plots)..., layout=(length(plots), 1), size=(500, 50 * length(plots)), xlabel="", xticks=false, yticks=false)

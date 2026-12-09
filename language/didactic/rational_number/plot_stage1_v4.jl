@@ -66,6 +66,7 @@ end
 
 # UTILITY COMPONENT 2/2
 function compute_task_accuracy_efficient(lang_name, task_dict, normalized=true)
+    @show task_dict["is_a_number_task"]
     if lang_name in keys(base_accuracies)
         score = 0.0 
         total_tasks = sum(map(k -> task_dict[k][2], [keys(task_dict)...]))
@@ -100,8 +101,8 @@ function compute_computation_cost_efficient(lang_name, task_dict, base_computati
 end
 
 # TEMPORARILY REMOVE VARIANTS
-# language_names = language_names[1:20]
-# language_names_pretty = language_names_pretty[1:20]
+language_names = language_names[1:20]
+language_names_pretty = language_names_pretty[1:20]
 
 # INFERENCE AND PLOTTING
 function compute_utility(language_index, t, accuracies, memory_costs, computational_costs)
@@ -122,7 +123,7 @@ function distance_between_specs(spec1, spec2, relate_factor, spec2_taught=1.0; p
 
     if spec1["relate"] != "RN" && spec2["relate"] == "RN"
         if foldl(&, map(x -> spec1[x] == "RN", ["halve1", "halve2", "halve3", "double", "divide1", "divide2", "divide3", "multiply"]), init=true) && (dist == 1.0)
-            dist += 20 - 19 * relate_factor
+            dist += 100 - 99 * relate_factor
             relate_factor_used = true
         else
             dist = dist * 10 * param_effects_distance_mod
@@ -309,22 +310,17 @@ good_task_dict = Dict([
 ])
 
 # bad curriculum
-bad_task_dict = Dict([
-    "halve_task" => (halve_task, 10.0),
-    "double_task" => (double_task, 10.0),
-    "split_task" => (split_task, 5.0),
-    "combine_task" => (combine_task, 5.0),
-    "divide_task" => (divide_task, 5.0),
-    "is_a_number_task" => (is_a_number_task, 1.0), # 15 vs. 0 MODIFY
-    "arithmetic_task" => (arithmetic_task, 6.0), # MODIFY
-    "subtraction_task" => (subtraction_task, 6.0),
-    "compare_task" => (compare_task, 4.0),
-    "compare_task_bad" => (compare_task_bad, 2.0),
-    "get_to_zero_space_task" => (get_to_zero_space_task, 2.0),
-    "get_to_zero_rationals_task" => (get_to_zero_rationals_task, 1.0),
-    "get_to_zero_weight_task" => (get_to_zero_weight_task, 1.0),
-])
-test_name_to_task_dict = Dict(["good_curriculum" => good_task_dict, "bad_curriculum" => bad_task_dict])
+bad_curriculum_scale = 0.9
+bad_task_dict = deepcopy(good_task_dict)
+
+bad_task_dict["is_a_number_task"] = (is_a_number_task, bad_task_dict["is_a_number_task"][2] * (1 - bad_curriculum_scale))
+
+bad_task_dict["arithmetic_task"] = (addition_tasks, bad_task_dict["arithmetic_task"][2] * (1 + bad_curriculum_scale)) 
+bad_task_dict["subtraction_task"] = (subtraction_tasks, bad_task_dict["subtraction_task"][2] * (1 + bad_curriculum_scale)) 
+bad_task_dict["compare_task"] = (compare_task, bad_task_dict["compare_task"][2] * (1 + bad_curriculum_scale) )
+bad_task_dict["compare_task_bad"] = (compare_task_bad, bad_task_dict["compare_task_bad"][2] * (1 + bad_curriculum_scale))
+
+test_name_to_task_dict = Dict(["good_curriculum" => deepcopy(good_task_dict), "bad_curriculum" => deepcopy(bad_task_dict)])
 
 task_groups = Dict([
     "1_halving_doubling_notation" => ["halve_task", "double_task"],
@@ -346,13 +342,13 @@ if redefine_params
     # utility function params 
     gamma_c = 2.0
     cost_c = 4.0 # 0.1
-    utility_base = 15.0 # 10000.0
+    utility_base = 10.0 # 10000.0
     inf_cost = 40.0
     # gamma_c*t*accuracies[language_index] - cost_c *(memory_costs[language_index] + computational_costs[language_index] - 0.50)
 
     # transition probability params
-    transition_prob_identity_rate = 0.03
-    transition_prob_base = 15.0 # 100.0 2
+    transition_prob_identity_rate = 0.02 # 0.03
+    transition_prob_base = 5.0 # 100.0 2
 
     # forgetting params (under forgetting model variant 1)
     pre_relate_mistake_prob_max = 0.4
@@ -518,7 +514,7 @@ if compute_base
 end
 
 
-function plot_utility_evolution(plot_colors_, return_yvals=false)
+function plot_utility_evolution(accs, m_costs, c_costs, plot_colors_, return_yvals=false)
     plot_colors = vcat(plot_colors_, map(x -> :burlywood2, length(plot_colors_) + 1:length(language_names)))
     x_vals = collect(0:time_step_unit:num_time_steps*time_step_unit)
     line_plot = nothing 
@@ -526,7 +522,8 @@ function plot_utility_evolution(plot_colors_, return_yvals=false)
     max_yvals = 0.0
     min_yvals = 0.0
     for i in 1:length(language_names[1:20])
-        y_vals = map(x -> gamma_c*x*accuracies[i] - cost_c *(memory_costs[i] + 0.1 * (computational_costs[i] - 0.50)), x_vals)
+        y_vals = map(x -> compute_utility(i, x, accs, m_costs, c_costs), x_vals)
+        # y_vals = map(x -> gamma_c*x*accs[i] - cost_c *(m_costs[i] + 0.1 * (c_costs[i] - 0.50)), x_vals)
         max_yvals = maximum([max_yvals, maximum(y_vals)])
         min_yvals = minimum([min_yvals, minimum(y_vals)])
 
@@ -618,7 +615,6 @@ function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, p
     for language_name in language_names_pretty 
         push!(accuracies, compute_task_accuracy_efficient(language_name, task_dict, normalized))
     end
-    # accuracies[1] = 0.0
 
     # FINAL COSTS
     # global memory_costs = compute_representation_costs(param_effects_memory_mod=param_effects_memory_mod)
@@ -658,9 +654,9 @@ function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, p
     # end
     memory_costs = memory_costs .* (1 + difficulty_coeff)
     computational_costs = computational_costs .* (1 + difficulty_coeff)
-
+    
     # UTILITY PLOTS
-    max_indexes, maxs, max_utility_plot, line_plot, yvals_dict = plot_utility_evolution(plot_colors, true)
+    max_indexes, maxs, max_utility_plot, line_plot, yvals_dict = plot_utility_evolution(accuracies, memory_costs, computational_costs, plot_colors, true)
     all_distributions_utility = compute_utility_distributions(yvals_dict)
 
     # plot(line_plot, max_utility_plot, layout=(2, 1), size=(600, 550))
@@ -764,7 +760,7 @@ function run_test(test_name_, save_fig_title=""; param_effects_memory_mod=0.0, p
             end
 
             # recompute utility evolution 
-            max_indexes, maxs, max_utility_plot, line_plot = plot_utility_evolution(plot_colors)
+            max_indexes, maxs, max_utility_plot, line_plot = plot_utility_evolution(accuracies, memory_costs, computational_costs, plot_colors)
 
             final_pre_knower_stage_reached = true
         end

@@ -17,8 +17,8 @@ num_infinite_div_matter_tasks = test_name_to_task_dict[curr_test_name]["get_to_z
 
 difficulty_coeff_to_all_data = Dict()
 # difficulty_coeffs = [-0.5]
-# difficulty_coeffs = collect(-0.5:0.1:0.0)
-difficulty_coeffs = collect(0.1:0.1:0.5)
+difficulty_coeffs = collect(-0.5:0.1:0.5)
+# difficulty_coeffs = collect(0.1:0.1:0.5)
 # difficulty_coeffs = collect(0.6:0.1:1.0)
 # difficulty_coeffs = filter(x -> !(x in [0.0, 0.4]), collect(0.0:0.1:1.0))
 # difficulty_coeffs = [0.1, 0.2, 0.3]
@@ -121,8 +121,12 @@ end
 
 old_difficulty_coeff_to_all_data = deepcopy(difficulty_coeff_to_all_data)
 
-all_data = difficulty_coeff_to_all_data[difficulty_coeffs[1]]
-plot(map(x -> x[6], all_data)..., layout=(length(all_data), 1), title="", xlabel="", ylabel="", ticks=false, size=(4000, 4000))
+full_plots = []
+for i in 1:length(difficulty_coeffs) 
+    all_data = difficulty_coeff_to_all_data[difficulty_coeffs[i]]
+    full_plot = plot(map(x -> x[6], all_data)..., layout=(length(all_data), 1), title="", xlabel="", ylabel="", ticks=false, size=(4000, 4000))
+    push!(full_plots, full_plot)
+end
 
 # for d in difficulty_coeffs 
 #     data = difficulty_coeff_to_all_data[d]
@@ -174,7 +178,7 @@ plot(map(x -> x[6], all_data)..., layout=(length(all_data), 1), title="", xlabel
 
 # # colors = reverse(collect(palette(:acton25)[1:1:(2 * length(difficulty_coeffs) - 1)]))
 # colors = reverse(collect(palette(:acton25)[1:1:(1 * length(difficulty_coeffs) )]))
-# labels = map(x -> """$(x)$(x != 0 ? "0" : "")th percentile""", collect(10:-1:-5))
+# labels = map(x -> """$(x)$(x != 0 ? "0" : "")th percentile""", collect(10:-1:0))
 
 # p = nothing
 # for i in 1:length(UB_data) 

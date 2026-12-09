@@ -37,7 +37,7 @@ for number_modifier_index in 1:length(number_modifiers)
         max_lots, 
         max_lot_plot, 
         accuracy_over_time_plot, 
-        average_accuracy_over_time_plot) = run_test(curr_test_name, "", infinite_scale=Dict(["default" => 40.0, "param_effects_mod" => Dict("matter" => modifier, "number" => number_modifier)]))
+        average_accuracy_over_time_plot) = run_test(curr_test_name, "", infinite_scale=Dict(["default" => 40.0, "param_effects_mod" => Dict("matter" => number_modifier, "number" => modifier)]))
 
         # utility order check
         utility_correct_order = check_phase_order(maxs)
@@ -62,9 +62,9 @@ for number_modifier_index in 1:length(number_modifiers)
     plot(map(p -> bar(p, bar_width=1, linecolor=:match), plots)..., layout=(length(plots), 1), size=(500, 50 * length(plots)), xlabel="", xticks=false, yticks=false)
 end
 
-map_plot = results[1][3]
-plots = [map_plot, map(r -> r[end - 1], results)...]
+utility_plot = results[1][2]
+plots = [utility_plot, map(r -> r[end], results)...]
 
-plot(plots..., layout=(length(plots), 1), size=(1000, 120 * length(plots)), xlabel="", bar_width=1)
+# plot(plots..., layout=(length(plots), 1), size=(1000, 120 * length(plots)), xlabel="", bar_width=1)
 
-plot(map(p -> bar(p, bar_width=1, linecolor=:match), plots)..., layout=(length(plots), 1), size=(2500, 50 * length(plots)), xlabel="", xticks=false, yticks=false)
+# plot(map(p -> bar(p, bar_width=1, linecolor=:match), plots)..., layout=(length(plots), 1), size=(1000, 120 * length(plots)), xlabel="", xticks=false, yticks=false)
