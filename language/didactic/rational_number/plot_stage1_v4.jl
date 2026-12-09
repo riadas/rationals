@@ -1,5 +1,9 @@
 include("../../macro_compression/utils.jl")
-include("../../macro_compression/compiler_variant.jl")
+gen_langs = (@isdefined gen_langs) ? gen_langs : true
+if gen_langs 
+    include("../../macro_compression/compiler_variant.jl")
+    gen_langs = false
+end 
 
 using LinearAlgebra
 using AppleAccelerate
@@ -66,7 +70,7 @@ end
 
 # UTILITY COMPONENT 2/2
 function compute_task_accuracy_efficient(lang_name, task_dict, normalized=true)
-    @show task_dict["is_a_number_task"]
+    # @show task_dict["is_a_number_task"]
     if lang_name in keys(base_accuracies)
         score = 0.0 
         total_tasks = sum(map(k -> task_dict[k][2], [keys(task_dict)...]))
